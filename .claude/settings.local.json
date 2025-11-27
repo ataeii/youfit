@@ -1,0 +1,40 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch(domain:firebase.google.com)",
+      "WebFetch(domain:mvnrepository.com)",
+      "Bash(./gradlew clean)",
+      "Bash(ping:*)",
+      "Bash(curl:*)",
+      "Bash(./gradlew clean:*)",
+      "WebFetch(domain:ai.google.dev)",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb devices)",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb logcat -d)",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb logcat -c)",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb logcat)",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb logcat -d -t 200)",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb install:*)",
+      "Bash(export JAVA_HOME=/Applications/Android Studio.app/Contents/jbr/Contents/Home)",
+      "Bash(export JAVA_HOME=\"/Applications/Android Studio.app/Contents/jbr/Contents/Home\")",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb shell am start -n com.hadi.youfit/.MainActivity)",
+      "Bash(./gradlew assembleDebug)",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb shell am force-stop com.hadi.youfit)",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb shell am start -S -n com.hadi.youfit/.MainActivity)",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb shell pm clear com.hadi.youfit)",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb shell ping:*)",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb shell \"curl -I https://www.google.com\")",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb shell \"settings get global airplane_mode_on\")",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb kill-server)",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb start-server)",
+      "Bash(killall:*)",
+      "Bash(pkill:*)",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb shell:*)",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb reboot:*)",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb wait-for-device)",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb devices -l)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
