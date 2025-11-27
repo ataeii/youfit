@@ -5,17 +5,80 @@
 # For more details, see
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Preserve line number information for crash reports
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Remove debug logs but keep warnings and errors
+-assumenosideeffects class android.util.Log {
+    public static *** d(...);
+    public static *** v(...);
+    public static *** i(...);
+}
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Keep data classes used for JSON parsing
+-keep class com.hadi.youfit.UserStats { *; }
+-keep class com.hadi.youfit.WeeklyPlan { *; }
+-keep class com.hadi.youfit.Week { *; }
+-keep class com.hadi.youfit.Day { *; }
+-keep class com.hadi.youfit.Exercise { *; }
+-keep class com.hadi.youfit.WorkoutPlan { *; }
+
+# OkHttp platform used only on JVM and when Conscrypt and other security providers are available
+-dontwarn okhttp3.internal.platform.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
+
+# OkHttp rules
+-keepnames class okhttp3.internal.publicsuffix.PublicSuffixDatabase
+-dontwarn javax.annotation.**
+-keepclassmembers,allowshrinking,allowobfuscation interface * {
+    @retrofit2.http.* <methods>;
+}
+
+# Keep Kotlin metadata for reflection
+-keep class kotlin.Metadata { *; }
+
+# Keep coroutines
+-keepnames class kotlinx.coroutines.internal.MainDispatcherFactory {}
+-keepnames class kotlinx.coroutines.CoroutineExceptionHandler {}
+-keepclassmembers class kotlinx.** {
+    volatile <fields>;
+}
+
+# Keep Jetpack Compose
+-keep class androidx.compose.** { *; }
+-dontwarn androidx.compose.**
+
+# Keep application class
+-keep class com.hadi.youfit.MainActivity { *; }
+-keep class com.hadi.youfit.WorkoutGenerator { *; }
+
+# Keep all UI screens (Composables)
+-keep class com.hadi.youfit.*Screen* { *; }
+
+# General Android rules
+-keep public class * extends android.app.Activity
+-keep public class * extends android.app.Application
+-keep public class * extends android.app.Service
+-keep public class * extends android.content.BroadcastReceiver
+-keep public class * extends android.content.ContentProvider
+
+# Keep native methods
+-keepclasseswithmembernames class * {
+    native <methods>;
+}
+
+# Keep custom views
+-keep public class * extends android.view.View {
+    public <init>(android.content.Context);
+    public <init>(android.content.Context, android.util.AttributeSet);
+    public <init>(android.content.Context, android.util.AttributeSet, int);
+}
+
+# Keep enums
+-keepclassmembers enum * {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
