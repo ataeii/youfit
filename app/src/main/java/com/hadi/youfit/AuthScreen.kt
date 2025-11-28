@@ -258,43 +258,46 @@ fun AuthScreen(
             }
         }
 
-        // TODO: Google Sign-In (commented out until OAuth client is configured)
-        // To enable Google Sign-In:
-        // 1. Go to Firebase Console > Authentication > Sign-in method
-        // 2. Enable Google Sign-In
-        // 3. Download updated google-services.json
-        // 4. Get Web Client ID from google-services.json oauth_client array
-        // 5. Uncomment the code below and replace WEB_CLIENT_ID with your actual client ID
-
-        /*
         Spacer(modifier = Modifier.height(16.dp))
 
+        // Divider with "or"
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             HorizontalDivider(modifier = Modifier.weight(1f))
-            Text("یا", modifier = Modifier.padding(horizontal = 16.dp))
+            Text(
+                text = "یا",
+                modifier = Modifier.padding(horizontal = 16.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             HorizontalDivider(modifier = Modifier.weight(1f))
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        // Google Sign-In button
         OutlinedButton(
             onClick = {
+                errorMessage = null
                 val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                    .requestIdToken("WEB_CLIENT_ID")
+                    .requestIdToken("864759214678-b9q91pqo2ks7k6u7edk6cfsb87chb2bo.apps.googleusercontent.com")
                     .requestEmail()
                     .build()
                 val googleSignInClient = GoogleSignIn.getClient(context, gso)
                 googleSignInLauncher.launch(googleSignInClient.signInIntent)
             },
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
             enabled = !isLoading
         ) {
-            Text("ورود با گوگل")
+            Text(
+                text = "ورود با گوگل",
+                style = MaterialTheme.typography.titleMedium
+            )
         }
-        */
 
         Spacer(modifier = Modifier.height(24.dp))
 
