@@ -82,3 +82,38 @@
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }
+
+# Firebase rules
+# Keep all Firebase classes
+-keep class com.google.firebase.** { *; }
+-keep class com.google.android.gms.** { *; }
+-dontwarn com.google.firebase.**
+-dontwarn com.google.android.gms.**
+
+# Firebase Authentication
+-keep class com.google.firebase.auth.** { *; }
+-keepclassmembers class com.google.firebase.auth.** { *; }
+
+# Firestore
+-keep class com.google.firebase.firestore.** { *; }
+-keepclassmembers class com.google.firebase.firestore.** { *; }
+-keep class com.google.firestore.** { *; }
+
+# Google Play Services
+-keep class com.google.android.gms.common.** { *; }
+-keep class com.google.android.gms.auth.** { *; }
+-keep class com.google.android.gms.tasks.** { *; }
+
+# Keep Firebase model classes (if we create any)
+-keepclassmembers class * {
+    @com.google.firebase.firestore.PropertyName *;
+}
+
+# Prevent obfuscation of Firebase-related annotations
+-keepattributes *Annotation*
+-keepattributes Signature
+-keepattributes Exceptions
+
+# Keep Google Sign-In classes
+-keep class com.google.android.gms.auth.api.signin.** { *; }
+-keep class com.google.android.gms.common.api.** { *; }
