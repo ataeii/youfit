@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "864759214678",
+    "project_id": "youfitappproject",
+    "storage_bucket": "youfitappproject.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:864759214678:android:2cebb6f592f1066d9b81f7",
+        "android_client_info": {
+          "package_name": "com.hadi.youfit"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBT5w6v9nIWYMdPJYylIeSV9KESpVsE76s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
