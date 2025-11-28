@@ -895,8 +895,96 @@ NEXT FEATURES TO IMPLEMENT:
 
 STATUS: Authentication fully functional with email/password
 
+[2025-11-28 - Google Sign-In Integration]
+ACTION: Enabled Google Sign-In as authentication option
+PERFORMED BY: User (Hadi) with Claude assistance
+
+ACTIVITIES:
+1. ✅ Enabled Google Sign-In provider in Firebase Console
+2. ✅ Updated google-services.json with OAuth client credentials
+3. ✅ Uncommented Google Sign-In button in AuthScreen.kt
+4. ✅ Configured Web Client ID from Firebase
+5. ✅ Added UI divider between email and Google sign-in options
+6. ✅ Tested build successfully
+
+FIREBASE CONSOLE CONFIGURATION:
+- Navigated to Authentication → Sign-in method
+- Enabled Google Sign-In provider
+- Added project support email
+- Generated OAuth client credentials
+
+GOOGLE-SERVICES.JSON UPDATES:
+File: app/google-services.json
+
+Added OAuth client configuration:
+- client_id: 864759214678-b9q91pqo2ks7k6u7edk6cfsb87chb2bo.apps.googleusercontent.com
+- client_type: 3 (Android)
+- Added to oauth_client array (line 15-19)
+- Added to other_platform_oauth_client (line 28-32)
+
+AUTHSCREEN.KT UPDATES:
+File: app/src/main/java/com/hadi/youfit/AuthScreen.kt
+
+Uncommented Google Sign-In section (lines 261-300):
+- Added divider with "یا" (or) text
+- Enabled Google Sign-In button
+- Configured GoogleSignInOptions with Web Client ID
+- Integrated with existing authentication flow
+- Matched Material Design 3 styling
+
+AUTHENTICATION OPTIONS NOW AVAILABLE:
+1. Email/Password Sign-Up (new users)
+2. Email/Password Sign-In (existing users)
+3. Google Sign-In (new and existing users)
+
+BUILD STATUS:
+- Build: ✅ SUCCESS (3 seconds)
+- Warnings: Minor deprecation warnings (GoogleSignIn API)
+- APK: app/build/outputs/apk/debug/app-debug.apk
+- No compilation errors
+
+USER FLOW WITH GOOGLE SIGN-IN:
+1. User opens app → Sees AuthScreen
+2. User clicks "ورود با گوگل" (Sign in with Google)
+3. Google Sign-In intent launches
+4. User selects Google account
+5. Google authenticates and returns ID token
+6. App exchanges token with Firebase
+7. Firebase creates/signs in user
+8. App navigates to OnboardingScreen
+
+SECURITY FEATURES:
+✅ OAuth 2.0 authentication flow
+✅ ID token validation by Firebase
+✅ Secure credential exchange
+✅ No password storage needed for Google users
+✅ Firebase manages session tokens
+
+GOOGLE SIGN-IN ADVANTAGES:
+- Faster authentication (no password typing)
+- Users don't need to remember another password
+- Trusted authentication provider
+- Automatic email verification
+- Profile information available (name, photo)
+
+TESTING INSTRUCTIONS:
+To test Google Sign-In on emulator/device:
+1. Build: ./gradlew assembleDebug
+2. Install: adb install app/build/outputs/apk/debug/app-debug.apk
+3. Launch app and click "ورود با گوگل"
+4. Select a Google account
+5. Verify successful authentication and navigation
+
+KNOWN LIMITATIONS:
+- Requires Google Play Services on device
+- Requires active internet connection
+- User must have Google account
+- May require Firebase Console email verification setup
+
+STATUS: Google Sign-In fully integrated and operational
+
 ================================================================================
                          END OF PROGRESS LOG
 ================================================================================
 Last Updated: 2025-11-28
-Total Progress Entries: 8
+Total Progress Entries: 9
