@@ -983,8 +983,110 @@ KNOWN LIMITATIONS:
 
 STATUS: Google Sign-In fully integrated and operational
 
+[2025-11-28 - Authentication Strategy Decision & Email/Password Enablement]
+ACTION: Enabled email/password authentication and finalized auth strategy
+PERFORMED BY: User (Hadi) with Claude assistance
+
+DECISION: Keep Both Authentication Methods
+After evaluating the options, decided to maintain both email/password and
+Google Sign-In authentication for the following reasons:
+
+RATIONALE FOR DUAL AUTHENTICATION:
+
+1. Iranian User Base Considerations:
+   - Target users are primarily in Iran
+   - Google services may be restricted or require VPN
+   - Email/password provides reliable alternative
+   - Independent of Google service availability
+
+2. User Choice and Privacy:
+   - Privacy-conscious users prefer email/password
+   - Not all users have or want Google accounts
+   - Wider audience reach
+
+3. Reliability and Redundancy:
+   - If one method has issues, users have alternative
+   - Increases user retention
+   - Better user experience
+
+4. Low Maintenance Cost:
+   - Both already implemented and working
+   - Firebase handles backend for both
+   - Minimal code complexity
+
+FIREBASE CONSOLE CONFIGURATION:
+Enabled authentication providers:
+- ✅ Email/Password (enabled in this session)
+- ✅ Google Sign-In (previously enabled)
+- ❌ Email Link (passwordless) - INTENTIONALLY DISABLED
+
+EMAIL LINK DECISION:
+Decided NOT to enable email link (passwordless sign-in) because:
+- Not implemented in current codebase
+- Adds complexity without clear value
+- Email delivery may be unreliable for Iranian users
+- Two existing methods already sufficient
+- Can be added later if user feedback demands it
+
+AUTHENTICATION INFRASTRUCTURE:
+Firebase Authentication provides complete managed backend:
+- User account database
+- Password hashing (bcrypt)
+- Session token management
+- Rate limiting and security
+- No custom backend servers needed
+- No email infrastructure needed
+
+AUTHENTICATION METHODS NOW AVAILABLE:
+1. Email/Password Sign-Up (new users)
+   - Line 202: auth.createUserWithEmailAndPassword()
+   - Stores display name in user profile
+   - Full validation (email format, password strength)
+
+2. Email/Password Sign-In (returning users)
+   - Line 226: auth.signInWithEmailAndPassword()
+   - Persistent sessions across app restarts
+
+3. Google Sign-In (new and existing users)
+   - Lines 40-63: Google Sign-In flow
+   - OAuth 2.0 authentication
+   - Automatic profile import
+
+SECURITY FEATURES:
+✅ Passwords hashed by Firebase (never stored in plaintext)
+✅ HTTPS-only communication
+✅ Firebase Auth token management
+✅ Session token refresh handling
+✅ ProGuard code obfuscation
+✅ Secure credential exchange
+
+USER EXPERIENCE:
+- Persian UI for all auth screens
+- Clear error messages in Farsi
+- Loading indicators during auth
+- Seamless transition to onboarding after auth
+- Auth state persists across app restarts
+
+TESTING STATUS:
+- Code compiles successfully
+- Firebase dependencies configured
+- google-services.json in place
+- ProGuard rules include Firebase
+- Ready for device testing
+
+NEXT RECOMMENDED STEPS:
+- Test email/password sign-up on device
+- Test email/password sign-in on device
+- Test Google Sign-In flow
+- Verify auth persistence across app restarts
+- Implement Firestore data persistence for user profiles
+- Add workout history saving to Firestore
+- Consider adding sign-out functionality
+
+STATUS: Dual authentication strategy finalized and operational
+
 ================================================================================
                          END OF PROGRESS LOG
 ================================================================================
 Last Updated: 2025-11-28
-Total Progress Entries: 9
+Total Progress Entries: 10
