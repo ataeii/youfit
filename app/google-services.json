@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "864759214678-an4tfttbup2h6l7vj0l9mtg68eemtq1h.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.hadi.youfit",
+            "certificate_hash": "072abf3dbbd1a1e91ebdc82fb31ab86c9d17cfc9"
+          }
+        },
+        {
           "client_id": "864759214678-b9q91pqo2ks7k6u7edk6cfsb87chb2bo.apps.googleusercontent.com",
           "client_type": 3
         }
