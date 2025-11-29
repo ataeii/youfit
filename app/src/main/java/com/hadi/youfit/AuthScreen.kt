@@ -308,7 +308,10 @@ fun AuthScreen(
                 errorMessage = null
                 confirmPassword = ""
                 name = ""
-            }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
         ) {
             Text(
                 text = if (isSignUp)

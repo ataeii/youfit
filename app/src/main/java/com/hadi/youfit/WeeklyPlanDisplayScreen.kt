@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun WeeklyPlanDisplayScreen(plan: WeeklyPlan) {
@@ -26,7 +27,7 @@ fun WeeklyPlanDisplayScreen(plan: WeeklyPlan) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .padding(24.dp)
     ) {
         // Header
         Text(
@@ -34,16 +35,17 @@ fun WeeklyPlanDisplayScreen(plan: WeeklyPlan) {
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold
         )
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = plan.description,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         // Weeks list
         LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             items(plan.weeks) { week ->
                 WeekCard(
@@ -66,11 +68,12 @@ fun WeekCard(week: Week, onVideoClick: (String) -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(20.dp)) {
             // Week header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
                     .clickable { isExpanded = !isExpanded },
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -82,7 +85,8 @@ fun WeekCard(week: Week, onVideoClick: (String) -> Unit) {
                 )
                 Icon(
                     imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                    contentDescription = if (isExpanded) "بستن" else "باز کردن"
+                    contentDescription = if (isExpanded) "بستن" else "باز کردن",
+                    modifier = Modifier.size(24.dp)
                 )
             }
 
@@ -93,8 +97,8 @@ fun WeekCard(week: Week, onVideoClick: (String) -> Unit) {
                 exit = shrinkVertically()
             ) {
                 Column(
-                    modifier = Modifier.padding(top = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.padding(top = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     week.days.forEach { day ->
                         DayCard(day = day, onVideoClick = onVideoClick)
@@ -115,11 +119,12 @@ fun DayCard(day: Day, onVideoClick: (String) -> Unit) {
             containerColor = MaterialTheme.colorScheme.secondaryContainer
         )
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             // Day header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
                     .clickable { isExpanded = !isExpanded },
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -132,7 +137,7 @@ fun DayCard(day: Day, onVideoClick: (String) -> Unit) {
                 Icon(
                     imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                     contentDescription = if (isExpanded) "بستن" else "باز کردن",
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
 
@@ -143,8 +148,8 @@ fun DayCard(day: Day, onVideoClick: (String) -> Unit) {
                 exit = shrinkVertically()
             ) {
                 Column(
-                    modifier = Modifier.padding(top = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier = Modifier.padding(top = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     day.workouts.forEach { workout ->
                         WorkoutItem(exercise = workout, onVideoClick = onVideoClick)
@@ -166,11 +171,12 @@ fun WorkoutItem(exercise: Exercise, onVideoClick: (String) -> Unit) {
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             // Workout header (collapsed view)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
                     .clickable { isExpanded = !isExpanded },
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -181,16 +187,18 @@ fun WorkoutItem(exercise: Exercise, onVideoClick: (String) -> Unit) {
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "${exercise.sets} ست × ${exercise.reps} تکرار",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium
                     )
                 }
                 Icon(
                     imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                     contentDescription = if (isExpanded) "بستن" else "باز کردن",
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
 
@@ -202,45 +210,49 @@ fun WorkoutItem(exercise: Exercise, onVideoClick: (String) -> Unit) {
             ) {
                 Column(
                     modifier = Modifier.padding(top = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Divider()
+                    HorizontalDivider()
 
                     // Description
                     Text(
                         text = "نحوه انجام:",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = exercise.description,
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
+                        lineHeight = MaterialTheme.typography.bodyMedium.fontSize.value.times(1.5).sp
                     )
 
                     // Rest time
                     Text(
                         text = "استراحت: ${exercise.restSeconds} ثانیه",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium
                     )
 
                     // Common mistakes
                     if (exercise.commonMistakes.isNotEmpty()) {
                         Text(
                             text = "اشتباهات رایج:",
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold
                         )
-                        exercise.commonMistakes.forEach { mistake ->
-                            Row(
-                                verticalAlignment = Alignment.Top,
-                                modifier = Modifier.padding(start = 8.dp)
-                            ) {
-                                Text(text = "• ", style = MaterialTheme.typography.bodySmall)
-                                Text(
-                                    text = mistake,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
+                        Column(
+                            modifier = Modifier.padding(start = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            exercise.commonMistakes.forEach { mistake ->
+                                Row(verticalAlignment = Alignment.Top) {
+                                    Text(text = "• ", style = MaterialTheme.typography.bodyMedium)
+                                    Text(
+                                        text = mistake,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
                             }
                         }
                     }
@@ -249,25 +261,27 @@ fun WorkoutItem(exercise: Exercise, onVideoClick: (String) -> Unit) {
                     if (exercise.injuryWarnings.isNotEmpty()) {
                         Text(
                             text = "⚠️ هشدارها:",
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.error
                         )
-                        exercise.injuryWarnings.forEach { warning ->
-                            Row(
-                                verticalAlignment = Alignment.Top,
-                                modifier = Modifier.padding(start = 8.dp)
-                            ) {
-                                Text(
-                                    text = "• ",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                                Text(
-                                    text = warning,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error
-                                )
+                        Column(
+                            modifier = Modifier.padding(start = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            exercise.injuryWarnings.forEach { warning ->
+                                Row(verticalAlignment = Alignment.Top) {
+                                    Text(
+                                        text = "• ",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                    Text(
+                                        text = warning,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
                             }
                         }
                     }
@@ -276,7 +290,9 @@ fun WorkoutItem(exercise: Exercise, onVideoClick: (String) -> Unit) {
                     if (exercise.videoUrl.isNotEmpty()) {
                         Button(
                             onClick = { onVideoClick(exercise.videoUrl) },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.PlayArrow,
@@ -284,7 +300,10 @@ fun WorkoutItem(exercise: Exercise, onVideoClick: (String) -> Unit) {
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("تماشای ویدیو آموزشی")
+                            Text(
+                                text = "تماشای ویدیو آموزشی",
+                                style = MaterialTheme.typography.bodyLarge
+                            )
                         }
                     }
                 }

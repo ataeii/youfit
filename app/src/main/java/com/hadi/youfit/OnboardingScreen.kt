@@ -342,6 +342,7 @@ fun EquipmentStep(selectedEquipment: Set<String>, onEquipmentChange: (Set<String
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                         .selectable(
                             selected = selectedEquipment.contains(item),
                             onClick = {
@@ -444,6 +445,7 @@ fun FocusAreasStep(selectedAreas: Set<String>, onAreasChange: (Set<String>) -> U
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 56.dp)
                         .selectable(
                             selected = selectedAreas.contains(area),
                             onClick = {
@@ -593,6 +595,7 @@ fun OptionsGrid(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 56.dp)
                     .selectable(
                         selected = (selected == option),
                         onClick = { onSelect(option) },
