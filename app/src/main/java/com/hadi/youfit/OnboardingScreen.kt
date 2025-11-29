@@ -451,7 +451,8 @@ fun InjuriesStep(injuries: String, onInjuriesChange: (String) -> Unit) {
                     text = "مثال: دردِ مزمن زانوی راست، آسیب شانه چپ، مشکل کمر",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Right
+                    textAlign = TextAlign.Right,
+                    modifier = Modifier.fillMaxWidth()
                 )
             },
             textStyle = MaterialTheme.typography.bodyLarge.copy(
@@ -620,7 +621,8 @@ fun AdditionalInfoStep(value: String, onValueChange: (String) -> Unit) {
                         text = "مثل: رژیم غذایی خاص، محدودیت زمانی، اهداف خاص...",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Right
+                        textAlign = TextAlign.Right,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 },
                 textStyle = MaterialTheme.typography.bodyLarge.copy(

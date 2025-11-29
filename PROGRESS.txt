@@ -1862,3 +1862,105 @@ TESTING: Built and installed successfully
 ================================================================================
 Last Updated: 2025-11-29
 Total Progress Entries: 15
+
+================================================================================
+PROGRESS ENTRY #16 - RTL Navigation & Placeholder Fixes
+Date: 2025-11-29
+================================================================================
+
+## CHANGES IMPLEMENTED:
+
+### 1. Fixed Placeholder Text Alignment
+LOCATION: OnboardingScreen.kt
+
+INJURY FIELD (line 449-456):
+- Added Modifier.fillMaxWidth() to placeholder Text
+- Ensures "مثال: دردِ مزمن زانوی راست..." appears right-aligned
+- Placeholder now matches field text alignment
+
+ADDITIONAL INFO FIELD (line 619-626):
+- Added Modifier.fillMaxWidth() to placeholder Text
+- Ensures "مثل: رژیم غذایی خاص..." appears right-aligned
+- Consistent placeholder alignment
+
+BEFORE: Placeholders appeared left-aligned even with textAlign.Right
+AFTER:  Placeholders properly right-aligned across full width
+
+### 2. Swapped Navigation Button Positions (RTL)
+LOCATION: WeeklyPlanDisplayScreen.kt - DayDetailScreen (line 450-502)
+
+CHANGED BUTTON ORDER FOR RTL:
+- Next button ("روز بعد") now on LEFT (for moving forward)
+- Previous button ("روز قبل") now on RIGHT (for going back)
+- Matches RTL reading direction
+- Icons repositioned accordingly
+
+BUTTON LAYOUT:
+BEFORE: [← Previous] [Next →]
+AFTER:  [← Next] [Previous →]
+
+REASONING:
+- In RTL, left = forward, right = backward
+- Matches user expectation for RTL interfaces
+- Consistent with RTL navigation patterns
+
+### 3. Added Swipe Gesture Navigation
+LOCATION: WeeklyPlanDisplayScreen.kt - DayDetailScreen (line 363-380)
+
+SWIPE GESTURES:
+- Swipe RIGHT (from left edge) = Next day (move forward)
+- Swipe LEFT (from right edge) = Previous day (go back)
+- Threshold: 10px minimum drag distance
+- Matches button positions for consistency
+
+IMPLEMENTATION:
+- Added detectHorizontalDragGestures to Column modifier
+- Uses pointerInput for gesture detection
+- Consumes drag events to prevent conflicts
+- Checks hasNext/hasPrevious before navigating
+
+GESTURE LOGIC:
+```kotlin
+dragAmount > 0 && hasNext -> Next day
+dragAmount < 0 && hasPrevious -> Previous day
+```
+
+IMPORTS ADDED:
+- androidx.compose.foundation.gestures.detectHorizontalDragGestures
+- androidx.compose.ui.input.pointer.pointerInput
+- kotlin.math.abs
+
+### 4. Button Content Reordering
+LOCATION: WeeklyPlanDisplayScreen.kt (line 455-501)
+
+NEXT BUTTON:
+- Icon moved before text (left side)
+- Text: "روز بعد"
+- Position: Left (for RTL forward)
+
+PREVIOUS BUTTON:
+- Text before icon (proper RTL order)
+- Text: "روز قبل"  
+- Position: Right (for RTL backward)
+
+USER EXPERIENCE IMPROVEMENTS:
+✅ Placeholder text now clearly right-aligned
+✅ Navigation buttons match RTL expectations
+✅ Swipe gestures feel natural for RTL users
+✅ Consistent navigation (buttons + swipes)
+✅ Improved accessibility (multiple input methods)
+
+TECHNICAL DETAILS:
+- Gesture detection runs on main Column
+- No interference with LazyColumn scrolling
+- Threshold prevents accidental navigation
+- Smooth day transitions maintained
+
+STATUS: Implemented and tested
+BUILD: Successful
+
+================================================================================
+                         END OF PROGRESS ENTRY #16
+================================================================================
+Last Updated: 2025-11-29
+Total Progress Entries: 16

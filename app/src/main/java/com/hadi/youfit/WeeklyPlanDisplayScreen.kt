@@ -8,6 +8,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,12 +19,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat.startActivity
+import kotlin.math.abs
 
 @Composable
 fun WeeklyPlanDisplayScreen(
@@ -357,6 +360,24 @@ fun DayDetailScreen(
         modifier = Modifier
             .fillMaxSize()
             .padding(24.dp)
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures { change, dragAmount ->
+                    change.consume()
+                    // RTL: Swipe right = Next, Swipe left = Previous
+                    if (abs(dragAmount) > 10) {
+                        when {
+                            dragAmount > 0 && hasNext -> {
+                                // Swipe right = Next day
+                                onDayChange(allDays[currentDayIndex + 1])
+                            }
+                            dragAmount < 0 && hasPrevious -> {
+                                // Swipe left = Previous day
+                                onDayChange(allDays[currentDayIndex - 1])
+                            }
+                        }
+                    }
+                }
+            }
     ) {
         // Header with back button
         Row(
@@ -447,38 +468,14 @@ fun DayDetailScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Navigation buttons
+        // Navigation buttons (RTL: Next on left, Previous on right)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Previous button
-            OutlinedButton(
-                onClick = { 
-                    if (hasPrevious) {
-                        onDayChange(allDays[currentDayIndex - 1])
-                    }
-                },
-                enabled = hasPrevious,
-                modifier = Modifier
-                    .weight(1f)
-                    .defaultMinSize(minHeight = 48.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.KeyboardArrowRight,
-                    contentDescription = "روز قبل",
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = "روز قبل",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
-
-            // Next button
+            // Next button (on left for RTL)
             Button(
-                onClick = { 
+                onClick = {
                     if (hasNext) {
                         onDayChange(allDays[currentDayIndex + 1])
                     }
@@ -488,14 +485,38 @@ fun DayDetailScreen(
                     .weight(1f)
                     .defaultMinSize(minHeight = 48.dp)
             ) {
+                Icon(
+                    imageVector = Icons.Default.KeyboardArrowLeft,
+                    contentDescription = "روز بعد",
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = "روز بعد",
                     style = MaterialTheme.typography.bodyLarge
                 )
+            }
+
+            // Previous button (on right for RTL)
+            OutlinedButton(
+                onClick = {
+                    if (hasPrevious) {
+                        onDayChange(allDays[currentDayIndex - 1])
+                    }
+                },
+                enabled = hasPrevious,
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
+            ) {
+                Text(
+                    text = "روز قبل",
+                    style = MaterialTheme.typography.bodyLarge
+                )
                 Spacer(modifier = Modifier.width(4.dp))
                 Icon(
-                    imageVector = Icons.Default.KeyboardArrowLeft,
-                    contentDescription = "روز بعد",
+                    imageVector = Icons.Default.KeyboardArrowRight,
+                    contentDescription = "روز قبل",
                     modifier = Modifier.size(20.dp)
                 )
             }
