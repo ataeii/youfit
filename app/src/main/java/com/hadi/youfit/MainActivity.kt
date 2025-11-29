@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,12 +65,25 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+// Navigation screens
+sealed class Screen {
+    object Auth : Screen()
+    object Onboarding : Screen()
+    object WorkoutDisplay : Screen()
+    object Profile : Screen()
+    object Feedback : Screen()
+}
+
 @Composable
 fun YouFitApp() {
     val auth = FirebaseAuth.getInstance()
     var currentUser by remember { mutableStateOf(auth.currentUser) }
     var isAuthenticated by remember { mutableStateOf(currentUser != null) }
-    var showWorkout by remember { mutableStateOf(false) }
+    var currentScreen by remember {
+        mutableStateOf<Screen>(
+            if (auth.currentUser != null) Screen.Onboarding else Screen.Auth
+        )
+    }
     var userStats by remember { mutableStateOf<UserStats?>(null) }
     var weeklyPlan by remember { mutableStateOf<WeeklyPlan?>(null) }
     var isLoading by remember { mutableStateOf(false) }
@@ -80,6 +94,11 @@ fun YouFitApp() {
         val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
             currentUser = firebaseAuth.currentUser
             isAuthenticated = currentUser != null
+            
+            if (!isAuthenticated) {
+                currentScreen = Screen.Auth
+            }
+            
             Log.d("YouFit", "Auth state changed: ${if (isAuthenticated) "signed in as ${currentUser?.email}" else "signed out"}")
         }
         auth.addAuthStateListener(authStateListener)
@@ -103,35 +122,120 @@ fun YouFitApp() {
                 Log.d("YouFit", "User authenticated successfully")
                 currentUser = auth.currentUser
                 isAuthenticated = true
+                currentScreen = Screen.Onboarding
             })
         }
 
-        // Show workout plan if already generated
-        showWorkout && weeklyPlan != null -> {
-            WeeklyPlanDisplayScreen(weeklyPlan!!)
-        }
-
-        // Show onboarding for new authenticated users
+        // Navigation based on current screen
         else -> {
-            OnboardingScreen(onComplete = { stats ->
-                Log.d("YouFit", "=== ONBOARDING COMPLETED ===")
-                Log.d("YouFit", "User: ${stats.name}, Age: ${stats.age}, Goal: ${stats.primaryGoal}")
-                userStats = stats
-                isLoading = true
-                scope.launch {
-                    try {
-                        Log.d("YouFit", "Calling WorkoutGenerator.generateWorkout...")
-                        val plan = WorkoutGenerator.generateWorkout(stats, BuildConfig.GEMINI_API_KEY)
-                        Log.d("YouFit", "Workout generated: ${plan.name}")
-                        weeklyPlan = plan
-                        isLoading = false
-                        showWorkout = true
-                    } catch (e: Exception) {
-                        Log.e("YouFit", "Error generating workout", e)
-                        isLoading = false
+            when (currentScreen) {
+                Screen.Auth -> {
+                    // Should not reach here if authenticated, redirect to onboarding
+                    LaunchedEffect(Unit) {
+                        currentScreen = Screen.Onboarding
+                    }
+                    // Show blank screen briefly while redirecting
+                    Box(modifier = Modifier.fillMaxSize())
+                }
+                
+                Screen.Onboarding -> {
+                    OnboardingScreen(onComplete = { stats ->
+                        Log.d("YouFit", "=== ONBOARDING COMPLETED ===")
+                        Log.d("YouFit", "User: ${stats.name}, Age: ${stats.age}, Goal: ${stats.primaryGoal}")
+                        userStats = stats
+                        isLoading = true
+                        
+                        scope.launch {
+                            try {
+                                // Save user profile to Firestore (non-blocking - don't wait for it)
+                                currentUser?.let { user ->
+                                    launch {
+                                        try {
+                                            val profile = UserProfile(
+                                                userId = user.uid,
+                                                name = stats.name,
+                                                email = user.email ?: "",
+                                                yearOfBirth = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) - stats.age,
+                                                gender = stats.gender,
+                                                weightKg = stats.weightKg,
+                                                heightCm = stats.heightCm
+                                            )
+                                            FirestoreRepository.saveUserProfile(profile)
+                                            Log.d("YouFit", "Profile saved successfully")
+                                        } catch (e: Exception) {
+                                            Log.e("YouFit", "Error saving profile (non-blocking)", e)
+                                        }
+                                    }
+                                }
+
+                                // Generate workout (this is the important part)
+                                Log.d("YouFit", "Calling WorkoutGenerator.generateWorkout...")
+                                val plan = WorkoutGenerator.generateWorkout(stats, BuildConfig.GEMINI_API_KEY)
+                                Log.d("YouFit", "Workout generated: ${plan.name}")
+                                weeklyPlan = plan
+
+                                // Save workout to history (non-blocking - don't wait for it)
+                                currentUser?.let { user ->
+                                    launch {
+                                        try {
+                                            FirestoreRepository.saveWorkoutPlan(user.uid, plan, stats)
+                                            Log.d("YouFit", "Workout saved to history successfully")
+                                        } catch (e: Exception) {
+                                            Log.e("YouFit", "Error saving workout to history (non-blocking)", e)
+                                        }
+                                    }
+                                }
+
+                                isLoading = false
+                                currentScreen = Screen.WorkoutDisplay
+                            } catch (e: Exception) {
+                                Log.e("YouFit", "Error generating workout", e)
+                                isLoading = false
+                            }
+                        }
+                    })
+                }
+                
+                Screen.WorkoutDisplay -> {
+                    weeklyPlan?.let { plan ->
+                        WeeklyPlanDisplayScreen(
+                            plan = plan,
+                            onNewWorkoutClick = {
+                                // Save current plan and go to onboarding
+                                currentScreen = Screen.Onboarding
+                            },
+                            onProfileClick = {
+                                currentScreen = Screen.Profile
+                            },
+                            onFeedbackClick = {
+                                currentScreen = Screen.Feedback
+                            }
+                        )
+                    } ?: run {
+                        // No plan, go to onboarding
+                        currentScreen = Screen.Onboarding
                     }
                 }
-            })
+                
+                Screen.Profile -> {
+                    ProfileScreen(
+                        onBackClick = {
+                            currentScreen = Screen.WorkoutDisplay
+                        },
+                        onSignOut = {
+                            currentScreen = Screen.Auth
+                        }
+                    )
+                }
+                
+                Screen.Feedback -> {
+                    FeedbackScreen(
+                        onBackClick = {
+                            currentScreen = Screen.WorkoutDisplay
+                        }
+                    )
+                }
+            }
         }
     }
 }

@@ -1309,8 +1309,445 @@ NEXT RECOMMENDED STEPS:
 
 STATUS: Comprehensive UI/UX improvements successfully implemented and tested
 
+[2025-11-29 - Full-Screen Day Navigation Implementation]
+ACTION: Redesigned workout display with full-screen day view and navigation controls
+PERFORMED BY: User (Hadi) with Claude assistance
+
+ACTIVITIES:
+1. ✅ Analyzed current nested expandable navigation pattern
+2. ✅ Designed new two-level navigation flow (week → day)
+3. ✅ Implemented full-screen day detail view
+4. ✅ Added navigation state management
+5. ✅ Created day preview cards with exercise counts
+6. ✅ Implemented Next/Previous/Back navigation buttons
+7. ✅ Changed week header from "هفته 1" to "برنامه هفته؛"
+8. ✅ Built and verified successful compilation
+
+NAVIGATION PATTERN REDESIGN:
+
+Previous Flow:
+- Week (expandable) → Days (expandable) → Exercises (expandable)
+- Three levels of nested expansion
+- Difficult to focus on single day
+- Generic week numbering
+
+New Flow:
+- Week Overview → Full-Screen Day View → Exercises (expandable)
+- Clean two-level navigation
+- Dedicated screen for each day
+- Clear navigation controls
+
+CHANGES TO WeeklyPlanDisplayScreen.kt:
+
+File: app/src/main/java/com/hadi/youfit/WeeklyPlanDisplayScreen.kt
+Total Rewrite: 550+ lines
+
+New Composables Created:
+1. WeekOverviewScreen (lines 57-104)
+   - Displays week header and day preview cards
+   - Manages day selection callback
+   - Shows plan name and description
+
+2. DayPreviewCard (lines 163-228)
+   - Clickable card for each day
+   - Shows day number badge (40dp primary color square)
+   - Displays exercise count ("5 تمرین")
+   - Right arrow icon indicating navigation
+   - 56dp minimum height for accessibility
+
+3. DayDetailScreen (lines 230-384)
+   - Full-screen view for single day
+   - Header with day name and progress ("روز 2 از 7")
+   - Exercise count badge
+   - Scrollable list of exercises
+   - Navigation buttons at bottom
+
+Navigation Controls:
+- Back to Week button (top-left)
+  - Returns to week overview
+  - Icon + Persian text "بازگشت به هفته"
+  
+- Previous Day button (bottom-left)
+  - Navigates to previous day
+  - Disabled on first day
+  - Outlined button style
+  - Icon + text "روز قبل"
+  
+- Next Day button (bottom-right)
+  - Navigates to next day
+  - Disabled on last day
+  - Filled button (primary action)
+  - Text + icon "روز بعد"
+
+State Management:
+```kotlin
+var selectedDay by remember { mutableStateOf<Pair<Week, Day>?>(null) }
+```
+- null = Week overview displayed
+- Pair(week, day) = Day detail view displayed
+
+UI IMPROVEMENTS IMPLEMENTED:
+
+1. Week Header Enhancement:
+   - Changed text: "هفته ${week.weekNumber}" → "برنامه هفته؛"
+   - Added calendar icon (Icons.Default.DateRange, 28dp)
+   - Applied primary color theme
+   - Larger, bolder typography
+
+2. Day Preview Cards:
+   - Visual day number badge (40dp square, primary color)
+   - Exercise count display
+   - Proper spacing and padding (16dp)
+   - Surface variant background color
+   - Clickable with visual feedback
+
+3. Day Detail Header:
+   - 2dp primary color border
+   - Large bold day name
+   - Progress indicator showing position
+   - Exercise count badge with primary container color
+   - Professional, focused layout
+
+4. Accessibility Compliance:
+   - All buttons ≥ 48dp minimum height
+   - All text ≥ bodyMedium (11pt+)
+   - Proper touch target sizes
+   - Clear visual hierarchy
+   - Consistent 24dp screen padding
+
+BUILD RESULTS:
+
+Command: export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" && ./gradlew assembleDebug
+Status: ✅ BUILD SUCCESSFUL in 2s
+Tasks: 37 actionable (9 executed, 28 up-to-date)
+Warnings: 4 minor deprecation warnings (arrow icon AutoMirrored versions)
+APK: app/build/outputs/apk/debug/app-debug.apk
+
+Deprecation Warnings (non-blocking):
+- KeyboardArrowLeft → Icons.AutoMirrored.Filled.KeyboardArrowLeft
+- ArrowBack → Icons.AutoMirrored.Filled.ArrowBack
+- KeyboardArrowRight → Icons.AutoMirrored.Filled.KeyboardArrowRight
+- These do not affect functionality
+
+UI ENHANCEMENT SUGGESTIONS PROVIDED:
+
+Future Enhancements (documented in walkthrough.md):
+1. 🔄 Swipe Gestures - Horizontal swipe to navigate between days
+2. ✓ Completion Tracking - Visual checkmarks for completed days
+3. ⏱️ Estimated Duration - Calculate and display total workout time
+4. 📊 Week Summary Card - Overview with progress indicators
+5. ✨ Animated Transitions - Smooth transitions between views
+6. 🏋️ Exercise Type Icons - Visual indicators for categories
+7. 🌙 Dark Mode Support - Ensure colors work in dark theme
+8. 📝 Workout Notes - Allow users to add personal notes
+
+USER EXPERIENCE IMPROVEMENTS:
+
+Before:
+- Nested expandable sections (3 levels deep)
+- Hard to focus on single day's workouts
+- No clear way to navigate between days
+- Generic "هفته 1" header
+- All content visible at once (overwhelming)
+
+After:
+- Clean two-level navigation
+- Full-screen focus on active day
+- Clear next/previous navigation
+- Descriptive "برنامه هفته؛" header
+- Progressive disclosure of information
+- Visual progress indicators
+- Exercise count at a glance
+
+TECHNICAL DETAILS:
+
+State Flow:
+1. App launches → Shows week overview
+2. User clicks day card → selectedDay = Pair(week, day)
+3. Full-screen day view renders
+4. User clicks "Next" → Updates selectedDay to next day
+5. User clicks "Back to Week" → selectedDay = null
+6. Returns to week overview
+
+Navigation Logic:
+- currentDayIndex = allDays.indexOf(day)
+- hasPrevious = currentDayIndex > 0
+- hasNext = currentDayIndex < allDays.size - 1
+- Buttons disabled when at boundaries
+
+Reused Components:
+- WorkoutItem composable (unchanged)
+- Exercise expansion functionality (preserved)
+- Checkbox completion tracking (preserved)
+- Video button functionality (preserved)
+
+TESTING STATUS:
+
+Automated:
+✅ Build compiles successfully
+✅ No compilation errors
+✅ Only minor deprecation warnings
+
+Manual Testing Recommended:
+- [ ] Install on emulator/device
+- [ ] Test week view displays correctly
+- [ ] Click day card opens full-screen view
+- [ ] Verify navigation buttons work
+- [ ] Test boundary conditions (first/last day)
+- [ ] Verify Persian text renders correctly
+- [ ] Test with multi-week plans
+- [ ] Verify RTL layout correctness
+
+DOCUMENTATION:
+
+Created/Updated Files:
+1. task.md - Task checklist (all items completed)
+2. implementation_plan.md - Detailed technical plan
+3. walkthrough.md - Comprehensive documentation with suggestions
+4. PROGRESS.txt - This entry
+
+CONCLUSION: Successfully redesigned workout display navigation with user-focused
+full-screen day view, intuitive navigation controls, and improved visual hierarchy.
+The new pattern provides better focus and easier navigation while maintaining all
+existing functionality. Build verified successful with no blocking issues.
+
+NEXT RECOMMENDED STEPS:
+1. Test on physical device or emulator
+2. Gather user feedback on new navigation
+3. Consider implementing swipe gestures (high priority)
+4. Add completion tracking to Firestore (high priority)
+5. Implement estimated duration display (medium priority)
+6. Test with real workout data from Gemini API
+
+[2025-11-29 - Onboarding Enhancements: Training Duration and Injuries Field]
+ACTION: Enhanced onboarding with new training duration step and improved injuries input
+PERFORMED BY: User (Hadi) - documented by Claude
+
+ACTIVITIES:
+1. ✅ Added new "Training Duration" step to onboarding (Step 8)
+2. ✅ Changed injuries field from dropdown to free-text input
+3. ✅ Updated UserStats data model with trainingDuration field
+4. ✅ Increased total onboarding steps from 15 to 16
+
+CHANGES TO ONBOARDING:
+
+File: app/src/main/java/com/hadi/youfit/OnboardingScreen.kt
+
+New Step Added (Step 8):
+- TrainingDurationStep composable (lines 329-345)
+- Question: "چند وقت است که به طور منظم ورزش می‌کنید؟"
+- Subtitle: "این کمک می‌کند تا شدت تمرینات را تنظیم کنیم"
+- Options:
+  * "کمتر از 6 ماه"
+  * "6 ماه تا 1 سال"
+  * "1 تا 2 سال"
+  * "2 تا 5 سال"
+  * "بیشتر از 5 سال"
+- Default: "6 ماه تا 1 سال"
+
+Injuries Field Improvement (Step 11):
+- Changed from: Dropdown with predefined options
+- Changed to: Multi-line text field (free-text input)
+- Max lines: 5
+- Min height: 120dp
+- Now optional (can be left empty)
+- Placeholder text: "مثال: دردِ مزمن زانوی راست، آسیب شانه چپ، مشکل کمر"
+- Subtitle: "در صورت نداشتن مصدومیت این قسمت را خالی بگذارید"
+
+Step Reordering:
+- Old Step 8 (Equipment) → New Step 9
+- Old Step 9 (Location) → New Step 10
+- Old Step 10 (Injuries) → New Step 11
+- Old Step 11 (Focus Areas) → New Step 12
+- Old Step 12 (Time of Day) → New Step 13
+- Old Step 13 (Sleep Hours) → New Step 14
+- Old Step 14 (Exercise Preference) → New Step 15
+
+CHANGES TO DATA MODEL:
+
+File: app/src/main/java/com/hadi/youfit/UserStats.kt
+
+Added field:
+- trainingDuration: String (line 13)
+- Stores user's training history duration
+- Used by AI to adjust workout intensity
+
+Modified field:
+- injuries: String (now accepts free-form text instead of predefined options)
+
+RATIONALE:
+
+Training Duration Addition:
+- Provides more granular information than just "experience level"
+- Experience level = current fitness (beginner/intermediate/advanced)
+- Training duration = consistency and adaptation level
+- Example: Someone can be "intermediate" fitness but only training 3 months
+  vs someone "intermediate" training for 2 years (different adaptation needs)
+- Helps AI better calibrate progressive overload and recovery needs
+
+Injuries Field Improvement:
+- Predefined options were too limiting
+- Users have specific, unique injury details
+- Free-text allows detailed description for AI context
+- Examples: "دردِ مزمن زانوی راست" vs generic "اندام تحتانی"
+- Better safety recommendations from Gemini AI
+- Optional field reduces friction if no injuries
+
+TOTAL ONBOARDING STEPS: 16
+1. Name
+2. Gender & Age
+3. Weight
+4. Height
+5. Primary Goal
+6. Days Per Week
+7. Session Duration
+8. Experience Level
+9. Training Duration (NEW)
+10. Equipment
+11. Location
+12. Injuries (IMPROVED - now free-text)
+13. Focus Areas
+14. Time of Day
+15. Sleep Hours
+16. Exercise Preference
+
+USER EXPERIENCE IMPACT:
+- More personalized workout plans (training duration context)
+- Better injury-aware recommendations (specific injury details)
+- Slightly longer onboarding (16 vs 15 steps) but more accurate results
+- Optional injuries field reduces abandonment
+
+AI PROMPT ENHANCEMENT:
+The additional training duration and detailed injuries information allows
+Gemini AI to generate more contextually appropriate workouts:
+- Adjust volume/intensity based on training age
+- Provide specific exercise modifications for injuries
+- Better recovery recommendations
+- More accurate progressive overload planning
+
+STATUS: Implemented but not yet committed to git
+
+NEXT STEPS:
+- Commit changes to git
+- Test with Gemini API to verify improved workout quality
+- Consider adding character counter to injuries field
+- Monitor user feedback on new step
+
 ================================================================================
                          END OF PROGRESS LOG
 ================================================================================
 Last Updated: 2025-11-29
-Total Progress Entries: 11
+Total Progress Entries: 13
+
+================================================================================
+PROGRESS ENTRY #14 - UI/UX Enhancements & Share Feature
+Date: 2025-11-29
+================================================================================
+
+## CHANGES IMPLEMENTED:
+
+### 1. Expandable Warm-Up Section
+LOCATION: app/src/main/java/com/hadi/youfit/WeeklyPlanDisplayScreen.kt
+- Added new WarmUpSection() composable
+- Displays at top of workout list in DayDetailScreen
+- Click to expand/collapse warm-up instructions
+- Includes 4-step warm-up guide:
+  * 5-10 minutes light cardio
+  * Joint rotations (neck, shoulders, waist, wrists, ankles)
+  * Dynamic stretching (knee raises, back kicks, arm circles)
+  * Target muscle activation with light weights
+- Warning about avoiding static stretching before workout
+- Right-aligned Farsi text with proper RTL layout
+
+REASONING:
+- Users need proper warm-up guidance for injury prevention
+- Collapsible design reduces clutter while keeping info accessible
+- Generic warm-up works for all workout types
+- Educational component improves user safety
+
+### 2. Share Functionality
+LOCATION: app/src/main/java/com/hadi/youfit/WeeklyPlanDisplayScreen.kt
+- Added share button (Share icon) to WeekOverviewScreen header
+- Implemented shareWorkoutPlan() function
+- Formats workout plan as text with emojis for readability
+- Uses Android's native share sheet (ACTION_SEND)
+- Supports all share targets: WhatsApp, Telegram, SMS, Email, etc.
+
+SHARE FORMAT:
+📋 [Plan Name]
+📝 [Plan Description]
+🗓️ برنامه هفته:
+   [Day Name] - [X] تمرین:
+      1. [Exercise Name]
+         [X] ست × [Y] تکرار
+💪 ساخته شده با یوفیت
+
+REASONING:
+- Users want to share plans with trainers/friends
+- Social sharing increases app visibility
+- Formatted text works in any messaging app
+- No screenshots needed - clean, readable format
+
+### 3. RTL Text Alignment Fix
+LOCATION: app/src/main/java/com/hadi/youfit/WeeklyPlanDisplayScreen.kt
+- Added textAlign = TextAlign.Right to all Farsi text
+- Fixed exercise name alignment
+- Fixed exercise description alignment
+- Fixed common mistakes list alignment (bullet on right)
+- Fixed injury warnings list alignment (bullet on right)
+- All Farsi content now properly right-aligned
+
+BEFORE:
+Exercise name (left-aligned)
+Description text (left-aligned)
+• Mistake (bullet on left)
+
+AFTER:
+                     Exercise name (right-aligned)
+                  Description text (right-aligned)
+                              Mistake • (bullet on right)
+
+REASONING:
+- Farsi is RTL language - must align right for proper readability
+- Left-aligned Farsi text looks unprofessional
+- Improves user experience for Persian speakers
+- Matches natural reading direction
+
+### 4. Bug Fixes
+LOCATION: app/src/main/java/com/hadi/youfit/MainActivity.kt
+- Fixed blank screen issue on app restart
+- Made Firestore saves non-blocking (profile & workout history)
+- App no longer hangs during workout generation
+- Improved initial screen state determination
+
+BEFORE:
+- App would hang when saving to Firestore
+- Blank screen on restart with signed-in user
+- Workout generation waited for Firestore
+
+AFTER:
+- Firestore saves happen in background
+- Proper screen shown based on auth state
+- Workout generates immediately
+
+TECHNICAL DETAILS:
+- Used separate launch {} blocks for Firestore operations
+- Initial screen: Screen.Auth if signed out, Screen.Onboarding if signed in
+- LaunchedEffect for state corrections
+- Catch blocks prevent crashes on Firestore errors
+
+USER IMPACT:
+✅ Warm-up guidance improves workout safety
+✅ Share feature enables social engagement
+✅ Right-aligned text improves readability for Persian users
+✅ No more hanging during workout generation
+✅ Consistent app behavior on restart
+
+STATUS: Implemented and tested
+Next: Git commit with all changes
+
+================================================================================
+                         END OF PROGRESS ENTRY #14
+================================================================================
+Last Updated: 2025-11-29
+Total Progress Entries: 14
