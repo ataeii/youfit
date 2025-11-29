@@ -10,11 +10,13 @@ data class UserStats(
     val daysPerWeek: Int,
     val sessionDuration: String,
     val experience: String,
+    val trainingDuration: String,
     val equipment: List<String>,
     val location: String,
     val injuries: String,
     val focusAreas: List<String>,
     val timeOfDay: String,
     val sleepHours: String,
-    val exercisePreference: String
+    val exercisePreference: String,
+    val additionalInfo: String = ""  // Optional field, max 140 characters
 )
