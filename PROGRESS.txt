@@ -1772,3 +1772,93 @@ APK installed and tested on emulator successfully
 All features from Entry #14 verified and functioning as expected.
 
 ================================================================================
+
+================================================================================
+PROGRESS ENTRY #15 - Complete RTL Text Alignment Fix
+Date: 2025-11-29
+================================================================================
+
+## ADDITIONAL RTL ALIGNMENT FIXES:
+
+After user feedback, fixed remaining left-aligned Farsi text:
+
+### 1. Workout Plan Title
+LOCATION: WeekOverviewScreen() - line 137-164
+CHANGED:
+- Plan name and description now right-aligned
+- Added horizontalAlignment = Alignment.End to Column
+- Added textAlign = TextAlign.Right to both texts
+- Added fillMaxWidth() modifier
+
+BEFORE: Plan title and description left-aligned
+AFTER:  Plan title and description right-aligned
+
+### 2. Weekly Plan Header ("برنامه هفته؛")
+LOCATION: WeekCard() - line 234-254
+CHANGED:
+- Reordered Row to show text on right, icon on right
+- Changed horizontalArrangement from SpaceBetween to End
+- Icon now follows text (RTL order)
+
+BEFORE: 📅 برنامه هفته؛ (icon on left, text on right)
+AFTER:  برنامه هفته؛ 📅 (text on right, icon on right)
+
+### 3. Day Cards (Day 1, Day 2, etc.)
+LOCATION: DayPreviewCard() - line 285-339
+CHANGED:
+- Reordered Row layout for RTL
+- Arrow icon moved to left side
+- Day info (name + workout count) now right-aligned
+- Day number badge moved to right side
+- Added horizontalAlignment = Alignment.End to Column
+- Added textAlign = TextAlign.Right to day name and workout count
+
+LAYOUT CHANGE:
+BEFORE: [Number Badge] Day Name     → (arrow on right)
+                       X تمرین
+AFTER:  ← (arrow)     Day Name [Number Badge] (right-aligned)
+                      X تمرین
+
+### 4. Warm-Up Section Header
+LOCATION: WarmUpSection() - line 729-762
+CHANGED:
+- Reordered Row to show text and icon on right
+- Expand/collapse arrow moved to left
+- Text "چگونه گرم کنیم؟" now on right with heart icon
+
+BEFORE: ❤️ چگونه گرم کنیم؟        ↓ (expand arrow on right)
+AFTER:  ↓ (expand arrow)    چگونه گرم کنیم؟ ❤️ (right side)
+
+## SUMMARY OF ALL RTL FIXES:
+
+NOW 100% RTL COMPLIANT:
+✅ Exercise names and descriptions
+✅ Common mistakes and warnings
+✅ Plan name and description
+✅ Weekly plan header
+✅ Day names and workout counts
+✅ Warm-up section header
+✅ All Farsi text right-aligned
+✅ Icons positioned correctly for RTL (following text, not preceding)
+
+TECHNICAL APPROACH:
+- Used Arrangement.End for Row layouts
+- Used Alignment.End for Column layouts
+- Added textAlign = TextAlign.Right to all Farsi Text composables
+- Reordered UI elements to match RTL reading direction
+- Icons placed after text (RTL convention)
+
+USER IMPACT:
+- Natural reading experience for Persian speakers
+- Professional appearance
+- Consistent RTL layout throughout app
+- Matches Persian language conventions
+
+STATUS: Complete - All Farsi text now properly right-aligned
+TESTING: Built and installed successfully
+
+================================================================================
+                         END OF PROGRESS ENTRY #15
+================================================================================
+Last Updated: 2025-11-29
+Total Progress Entries: 15
