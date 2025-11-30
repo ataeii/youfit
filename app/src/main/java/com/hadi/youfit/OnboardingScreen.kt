@@ -111,22 +111,7 @@ fun OnboardingScreen(onComplete: (UserStats) -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            if (currentStep > 0) {
-                OutlinedButton(
-                    onClick = { currentStep-- },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Text(
-                        "قبلی",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
-                    )
-                }
-            }
-
+            // RTL: Next button on the LEFT
             Button(
                 onClick = {
                     if (currentStep < totalSteps - 1) {
@@ -182,6 +167,23 @@ fun OnboardingScreen(onComplete: (UserStats) -> Unit) {
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                 )
+            }
+
+            // RTL: Previous button on the RIGHT
+            if (currentStep > 0) {
+                OutlinedButton(
+                    onClick = { currentStep-- },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(56.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(
+                        "قبلی",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                    )
+                }
             }
         }
     }
