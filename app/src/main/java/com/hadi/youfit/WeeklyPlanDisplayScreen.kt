@@ -97,6 +97,19 @@ fun WeekOverviewScreen(
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Support button (Telegram)
+                IconButton(onClick = {
+                    val telegramIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/youfitapp"))
+                    context.startActivity(telegramIntent)
+                }) {
+                    Icon(
+                        imageVector = Icons.Default.Email,
+                        contentDescription = "پشتیبانی",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
                 // Share button
                 IconButton(onClick = { shareWorkoutPlan(context, plan) }) {
                     Icon(
@@ -231,7 +244,10 @@ fun WeekCard(week: Week, onDayClick: (Day) -> Unit) {
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shape = RoundedCornerShape(12.dp)
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             // Week header - changed from "هفته ${week.weekNumber}" to "برنامه هفته؛"
@@ -316,7 +332,7 @@ fun DayPreviewCard(day: Day, onClick: () -> Unit) {
                         textAlign = TextAlign.Right
                     )
                     Text(
-                        text = "${day.workouts.size} تمرین",
+                        text = "${day.workouts.size}\u200F تمرین",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Right
@@ -420,30 +436,37 @@ fun DayDetailScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = day.dayName,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = "روز ${currentDayIndex + 1} از ${allDays.size}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                // Badge on left for RTL
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.primaryContainer,
                     modifier = Modifier.padding(8.dp)
                 ) {
                     Text(
-                        text = "${day.workouts.size} تمرین",
+                        text = "${day.workouts.size}\u200F تمرین",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+
+                // Day info on right for RTL
+                Column(
+                    horizontalAlignment = Alignment.End
+                ) {
+                    Text(
+                        text = day.dayName,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Right
+                    )
+                    Text(
+                        text = "روز ${currentDayIndex + 1}\u200F از ${allDays.size}\u200F",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Right
                     )
                 }
             }
@@ -576,7 +599,7 @@ fun WorkoutItem(exercise: Exercise, onVideoClick: (String) -> Unit) {
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "${exercise.sets} ست × ${exercise.reps} تکرار",
+                        text = "${exercise.sets}\u200F ست × ${exercise.reps}\u200F تکرار",
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Right,
                         color = if (isCompleted)
@@ -632,7 +655,7 @@ fun WorkoutItem(exercise: Exercise, onVideoClick: (String) -> Unit) {
 
                     // Rest time
                     Text(
-                        text = "استراحت: ${exercise.restSeconds} ثانیه",
+                        text = "استراحت: ${exercise.restSeconds}\u200F ثانیه",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Medium

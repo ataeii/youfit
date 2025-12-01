@@ -110,6 +110,109 @@ object FirestoreRepository {
         }
     }
 
+    // ==================== Freemium Limit Operations ====================
+
+    suspend fun checkCanGenerateWorkout(userId: String): Result<CanGenerateResult> {
+        return try {
+            val snapshot = db.collection("users")
+                .document(userId)
+                .collection("profile")
+                .document("data")
+                .get()
+                .await()
+
+            val isPremium = snapshot.getBoolean("isPremium") ?: false
+            val lastGenerationAt = snapshot.getLong("lastGenerationAt") ?: 0L
+            val currentTime = System.currentTimeMillis()
+            val timeSinceLastGeneration = currentTime - lastGenerationAt
+            val hoursRemaining = ((24 * 60 * 60 * 1000) - timeSinceLastGeneration) / (60 * 60 * 1000)
+
+            val canGenerate = if (isPremium) {
+                true // Premium users have unlimited access
+            } else {
+                // Free users: 1 generation per 24 hours
+                timeSinceLastGeneration >= (24 * 60 * 60 * 1000) || lastGenerationAt == 0L
+            }
+
+            val result = CanGenerateResult(
+                canGenerate = canGenerate,
+                isPremium = isPremium,
+                hoursUntilNext = if (canGenerate) 0 else hoursRemaining.toInt()
+            )
+
+            Log.d(TAG, "Can generate workout for user $userId: $result")
+            Result.success(result)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error checking can generate workout", e)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun recordWorkoutGeneration(userId: String): Result<Unit> {
+        return try {
+            db.collection("users")
+                .document(userId)
+                .collection("profile")
+                .document("data")
+                .update("lastGenerationAt", System.currentTimeMillis())
+                .await()
+
+            Log.d(TAG, "Workout generation recorded for user: $userId")
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error recording workout generation", e)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun redeemPromoCode(userId: String, code: String): Result<PromoCodeResult> {
+        return try {
+            // Check if code is valid (simple validation for now)
+            val isValid = when (code.uppercase()) {
+                "PREMIUM" -> true // Example: PREMIUM code gives premium access
+                "FREE24" -> true  // Example: FREE24 gives 24 hours free access
+                else -> false
+            }
+
+            if (!isValid) {
+                return Result.success(PromoCodeResult(success = false, message = "کد وارد شده معتبر نیست"))
+            }
+
+            // Grant premium access based on code
+            val updates = when (code.uppercase()) {
+                "PREMIUM" -> mapOf(
+                    "isPremium" to true,
+                    "premiumActivatedAt" to System.currentTimeMillis(),
+                    "promoCodeUsed" to code.uppercase()
+                )
+                "FREE24" -> mapOf(
+                    "lastGenerationAt" to 0L, // Reset timer
+                    "promoCodeUsed" to code.uppercase()
+                )
+                else -> emptyMap()
+            }
+
+            db.collection("users")
+                .document(userId)
+                .collection("profile")
+                .document("data")
+                .update(updates)
+                .await()
+
+            val message = when (code.uppercase()) {
+                "PREMIUM" -> "تبریک! اکانت شما به نسخه پریمیوم ارتقا یافت"
+                "FREE24" -> "تبریک! زمان انتظار شما صفر شد"
+                else -> "کد با موفقیت فعال شد"
+            }
+
+            Log.d(TAG, "Promo code redeemed: $code for user: $userId")
+            Result.success(PromoCodeResult(success = true, message = message))
+        } catch (e: Exception) {
+            Log.e(TAG, "Error redeeming promo code", e)
+            Result.failure(e)
+        }
+    }
+
     // ==================== Workout History Operations ====================
 
     suspend fun saveWorkoutPlan(userId: String, plan: WeeklyPlan, userStats: UserStats): Result<String> {
@@ -179,3 +282,15 @@ object FirestoreRepository {
         }
     }
 }
+
+// Data classes for freemium
+data class CanGenerateResult(
+    val canGenerate: Boolean,
+    val isPremium: Boolean,
+    val hoursUntilNext: Int
+)
+
+data class PromoCodeResult(
+    val success: Boolean,
+    val message: String
+)

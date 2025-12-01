@@ -19,30 +19,29 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun OnboardingScreen(onComplete: (UserStats) -> Unit) {
+fun OnboardingScreen(
+    initialProfile: InitialProfile,
+    onComplete: (UserStats) -> Unit
+) {
     var currentStep by remember { mutableStateOf(0) }
 
-    // User data states
-    var name by remember { mutableStateOf("علی") }
-    var gender by remember { mutableStateOf("مرد") }
-    var age by remember { mutableStateOf("26–35") }
-    var weight by remember { mutableStateOf("66-80") }
-    var height by remember { mutableStateOf("171-180") }
-    var primaryGoal by remember { mutableStateOf("افزایش عضله/قدرت") }
-    var daysPerWeek by remember { mutableStateOf("4") }
-    var sessionDuration by remember { mutableStateOf("45–60 دقیقه") }
-    var experience by remember { mutableStateOf("متوسط (قبلاً تمرین کرده‌ام)") }
-    var trainingDuration by remember { mutableStateOf("6 ماه تا 1 سال") }
-    var selectedEquipment by remember { mutableStateOf(setOf("دمبل/کتل‌بل")) }
-    var location by remember { mutableStateOf("باشگاه محلی") }
+    // User data states (Fitness only)
+    var weight by remember { mutableStateOf("") }
+    var primaryGoal by remember { mutableStateOf("") }
+    var daysPerWeek by remember { mutableStateOf("") }
+    var sessionDuration by remember { mutableStateOf("") }
+    var experience by remember { mutableStateOf("") }
+    var trainingDuration by remember { mutableStateOf("") }
+    var selectedEquipment by remember { mutableStateOf(setOf<String>()) }
+    var location by remember { mutableStateOf("") }
     var injuries by remember { mutableStateOf("") }
-    var selectedFocusAreas by remember { mutableStateOf(setOf("سینه", "پشت")) }
-    var timeOfDay by remember { mutableStateOf("عصر (بعد از کار)") }
-    var sleepHours by remember { mutableStateOf("7–8 ساعت") }
-    var exercisePreference by remember { mutableStateOf("بدنسازی/تمرین قدرتی") }
+    var selectedFocusAreas by remember { mutableStateOf(setOf<String>()) }
+    var timeOfDay by remember { mutableStateOf("") }
+    var sleepHours by remember { mutableStateOf("") }
+    var exercisePreference by remember { mutableStateOf("") }
     var additionalInfo by remember { mutableStateOf("") }
 
-    val totalSteps = 17
+    val totalSteps = 14
 
     Column(
         modifier = Modifier
@@ -84,23 +83,20 @@ fun OnboardingScreen(onComplete: (UserStats) -> Unit) {
             verticalArrangement = Arrangement.Center
         ) {
             when (currentStep) {
-                0 -> NameStep(name) { name = it }
-                1 -> GenderAgeStep(gender, age, { gender = it }, { age = it })
-                2 -> WeightStep(weight) { weight = it }
-                3 -> HeightStep(height) { height = it }
-                4 -> PrimaryGoalStep(primaryGoal) { primaryGoal = it }
-                5 -> DaysPerWeekStep(daysPerWeek) { daysPerWeek = it }
-                6 -> SessionDurationStep(sessionDuration) { sessionDuration = it }
-                7 -> ExperienceStep(experience) { experience = it }
-                8 -> TrainingDurationStep(trainingDuration) { trainingDuration = it }
-                9 -> EquipmentStep(selectedEquipment) { selectedEquipment = it }
-                10 -> LocationStep(location) { location = it }
-                11 -> InjuriesStep(injuries) { injuries = it }
-                12 -> FocusAreasStep(selectedFocusAreas) { selectedFocusAreas = it }
-                13 -> TimeOfDayStep(timeOfDay) { timeOfDay = it }
-                14 -> SleepHoursStep(sleepHours) { sleepHours = it }
-                15 -> ExercisePreferenceStep(exercisePreference) { exercisePreference = it }
-                16 -> AdditionalInfoStep(additionalInfo) { additionalInfo = it }
+                0 -> WeightStep(weight) { weight = it }
+                1 -> PrimaryGoalStep(primaryGoal) { primaryGoal = it }
+                2 -> DaysPerWeekStep(daysPerWeek) { daysPerWeek = it }
+                3 -> SessionDurationStep(sessionDuration) { sessionDuration = it }
+                4 -> ExperienceStep(experience) { experience = it }
+                5 -> TrainingDurationStep(trainingDuration) { trainingDuration = it }
+                6 -> EquipmentStep(selectedEquipment) { selectedEquipment = it }
+                7 -> LocationStep(location) { location = it }
+                8 -> InjuriesStep(injuries) { injuries = it }
+                9 -> FocusAreasStep(selectedFocusAreas) { selectedFocusAreas = it }
+                10 -> TimeOfDayStep(timeOfDay) { timeOfDay = it }
+                11 -> SleepHoursStep(sleepHours) { sleepHours = it }
+                12 -> ExercisePreferenceStep(exercisePreference) { exercisePreference = it }
+                13 -> AdditionalInfoStep(additionalInfo) { additionalInfo = it }
             }
         }
 
@@ -119,9 +115,9 @@ fun OnboardingScreen(onComplete: (UserStats) -> Unit) {
                     } else {
                         // Complete onboarding
                         val stats = UserStats(
-                            name = name,
-                            gender = gender,
-                            age = age.split("–").firstOrNull()?.toIntOrNull() ?: 30,
+                            name = initialProfile.name,
+                            gender = initialProfile.gender,
+                            age = initialProfile.age,
                             weightKg = when(weight) {
                                 "<50" -> 45.0
                                 "50-65" -> 57.5
@@ -129,13 +125,8 @@ fun OnboardingScreen(onComplete: (UserStats) -> Unit) {
                                 "81-95" -> 88.0
                                 else -> 100.0
                             },
-                            heightCm = when(height) {
-                                "<160" -> 155.0
-                                "161-170" -> 165.5
-                                "171-180" -> 175.5
-                                "181-190" -> 185.5
-                                else -> 195.0
-                            },
+                            heightCm = initialProfile.height,
+                            country = initialProfile.country,
                             primaryGoal = primaryGoal,
                             daysPerWeek = daysPerWeek.toIntOrNull() ?: 4,
                             sessionDuration = sessionDuration,
@@ -157,13 +148,13 @@ fun OnboardingScreen(onComplete: (UserStats) -> Unit) {
                     .weight(if (currentStep > 0) 1f else 2f)
                     .height(56.dp),
                 shape = RoundedCornerShape(16.dp),
-                enabled = isStepValid(currentStep, name, gender, age, weight, height, primaryGoal,
+                enabled = isStepValid(currentStep, weight, primaryGoal,
                     daysPerWeek, sessionDuration, experience, trainingDuration, selectedEquipment,
                     location, injuries, selectedFocusAreas, timeOfDay, sleepHours, exercisePreference,
                     additionalInfo)
             ) {
                 Text(
-                    if (currentStep < totalSteps - 1) "بعدی" else "شروع",
+                    if (currentStep < totalSteps - 1) "بعدی" else "پایان",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                 )
@@ -190,82 +181,12 @@ fun OnboardingScreen(onComplete: (UserStats) -> Unit) {
 }
 
 @Composable
-fun NameStep(value: String, onValueChange: (String) -> Unit) {
-    QuestionLayout(
-        title = "نام شما چیست؟",
-        subtitle = "لطفاً نام خود را وارد کنید"
-    ) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            label = { Text("نام", style = MaterialTheme.typography.bodyLarge) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp),
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Right),
-            shape = RoundedCornerShape(16.dp)
-        )
-    }
-}
-
-@Composable
-fun GenderAgeStep(
-    gender: String,
-    age: String,
-    onGenderChange: (String) -> Unit,
-    onAgeChange: (String) -> Unit
-) {
-    val genderOptions = listOf("مرد", "زن", "ترجیح می‌دهم نگویم")
-    val ageOptions = listOf("18–25", "26–35", "36–45", "46+")
-
-    QuestionLayout(
-        title = "جنسیت و محدوده سنی شما؟",
-        subtitle = "این اطلاعات به شخصی‌سازی برنامه کمک می‌کند"
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(
-                "جنسیت:",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                textAlign = TextAlign.Right,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OptionsGrid(options = genderOptions, selected = gender, onSelect = onGenderChange)
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                "محدوده سنی:",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                textAlign = TextAlign.Right,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OptionsGrid(options = ageOptions, selected = age, onSelect = onAgeChange)
-        }
-    }
-}
-
-@Composable
 fun WeightStep(selected: String, onSelect: (String) -> Unit) {
     val options = listOf("<50", "50-65", "66-80", "81-95", "96+")
 
     QuestionLayout(
         title = "وزن فعلی شما چقدر است؟",
         subtitle = "محدوده وزنی خود را انتخاب کنید (کیلوگرم)"
-    ) {
-        OptionsGrid(options = options, selected = selected, onSelect = onSelect)
-    }
-}
-
-@Composable
-fun HeightStep(selected: String, onSelect: (String) -> Unit) {
-    val options = listOf("<160", "161-170", "171-180", "181-190", "191+")
-
-    QuestionLayout(
-        title = "قد شما چقدر است؟",
-        subtitle = "محدوده قدی خود را انتخاب کنید (سانتی‌متر)"
     ) {
         OptionsGrid(options = options, selected = selected, onSelect = onSelect)
     }
@@ -388,7 +309,7 @@ fun EquipmentStep(selectedEquipment: Set<String>, onEquipmentChange: (Set<String
                         containerColor = if (selectedEquipment.contains(item))
                             MaterialTheme.colorScheme.primaryContainer
                         else
-                            MaterialTheme.colorScheme.surface
+                            MaterialTheme.colorScheme.surfaceVariant
                     ),
                     elevation = CardDefaults.cardElevation(
                         defaultElevation = if (selectedEquipment.contains(item)) 6.dp else 2.dp
@@ -438,40 +359,64 @@ fun LocationStep(selected: String, onSelect: (String) -> Unit) {
 
 @Composable
 fun InjuriesStep(injuries: String, onInjuriesChange: (String) -> Unit) {
+    val maxLength = 140
+
     QuestionLayout(
         title = "آیا مصدومیت یا محدودیت جسمانی دارید؟",
         subtitle = "در صورت نداشتن مصدومیت این قسمت را خالی بگذارید"
     ) {
-        OutlinedTextField(
-            value = injuries,
-            onValueChange = onInjuriesChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 120.dp),
-            placeholder = {
-                Text(
-                    text = "مثال: دردِ مزمن زانوی راست، آسیب شانه چپ، مشکل کمر",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Right,
-                    modifier = Modifier.fillMaxWidth()
+        Column {
+            OutlinedTextField(
+                value = injuries,
+                onValueChange = { newValue ->
+                    if (newValue.length <= maxLength) {
+                        onInjuriesChange(newValue)
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 120.dp),
+                placeholder = {
+                    Text(
+                        text = "مثال: دردِ مزمن زانوی راست، آسیب شانه چپ، مشکل کمر",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Right,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                },
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    textAlign = TextAlign.Right
+                ),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                    focusedLabelColor = MaterialTheme.colorScheme.primary,
+                    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
+                shape = RoundedCornerShape(12.dp),
+                maxLines = 5,
+                singleLine = false,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Text,
+                    imeAction = ImeAction.Done
                 )
-            },
-            textStyle = MaterialTheme.typography.bodyLarge.copy(
-                textAlign = TextAlign.Right
-            ),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-            ),
-            shape = RoundedCornerShape(12.dp),
-            maxLines = 5,
-            singleLine = false,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Text,
-                imeAction = ImeAction.Done
             )
-        )
+
+            // Character counter
+            Text(
+                text = "${injuries.length}\u200F / ${maxLength}\u200F کاراکتر",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (injuries.length >= maxLength)
+                    MaterialTheme.colorScheme.error
+                else
+                    MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Left,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp, start = 12.dp)
+            )
+        }
     }
 }
 
@@ -515,7 +460,7 @@ fun FocusAreasStep(selectedAreas: Set<String>, onAreasChange: (Set<String>) -> U
                         containerColor = if (selectedAreas.contains(area))
                             MaterialTheme.colorScheme.primaryContainer
                         else
-                            MaterialTheme.colorScheme.surface
+                            MaterialTheme.colorScheme.surfaceVariant
                     ),
                     elevation = CardDefaults.cardElevation(
                         defaultElevation = if (selectedAreas.contains(area)) 6.dp else 2.dp
@@ -632,7 +577,9 @@ fun AdditionalInfoStep(value: String, onValueChange: (String) -> Unit) {
                 ),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                    focusedLabelColor = MaterialTheme.colorScheme.primary,
+                    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
                 shape = RoundedCornerShape(12.dp),
                 maxLines = 5,
@@ -642,7 +589,7 @@ fun AdditionalInfoStep(value: String, onValueChange: (String) -> Unit) {
                     imeAction = ImeAction.Done
                 )
             )
-            
+
             // Character counter
             Text(
                 text = "${value.length}/$maxCharacters کاراکتر",
@@ -714,7 +661,7 @@ fun OptionsGrid(
                     containerColor = if (selected == option)
                         MaterialTheme.colorScheme.primaryContainer
                     else
-                        MaterialTheme.colorScheme.surface
+                        MaterialTheme.colorScheme.surfaceVariant
                 ),
                 elevation = CardDefaults.cardElevation(
                     defaultElevation = if (selected == option) 6.dp else 2.dp
@@ -725,33 +672,29 @@ fun OptionsGrid(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    Text(
-                        text = option,
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Right,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    RadioButton(
-                        selected = (selected == option),
-                        onClick = null
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        Text(
+                            text = option,
+                            style = MaterialTheme.typography.bodyLarge,
+                            textAlign = TextAlign.Right,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        RadioButton(
+                            selected = (selected == option),
+                            onClick = null
+                        )
+                    }
                 }
             }
         }
-    }
 }
 
 fun isStepValid(
     step: Int,
-    name: String,
-    gender: String,
-    age: String,
     weight: String,
-    height: String,
     primaryGoal: String,
     daysPerWeek: String,
     sessionDuration: String,
@@ -767,23 +710,20 @@ fun isStepValid(
     additionalInfo: String
 ): Boolean {
     return when (step) {
-        0 -> name.isNotBlank()
-        1 -> gender.isNotBlank() && age.isNotBlank()
-        2 -> weight.isNotBlank()
-        3 -> height.isNotBlank()
-        4 -> primaryGoal.isNotBlank()
-        5 -> daysPerWeek.isNotBlank()
-        6 -> sessionDuration.isNotBlank()
-        7 -> experience.isNotBlank()
-        8 -> trainingDuration.isNotBlank()
-        9 -> selectedEquipment.isNotEmpty()
-        10 -> location.isNotBlank()
-        11 -> true  // Injuries field is optional (can be empty)
-        12 -> selectedFocusAreas.size in 1..3
-        13 -> timeOfDay.isNotBlank()
-        14 -> sleepHours.isNotBlank()
-        15 -> exercisePreference.isNotBlank()
-        16 -> true  // Additional info is optional
+        0 -> weight.isNotBlank()
+        1 -> primaryGoal.isNotBlank()
+        2 -> daysPerWeek.isNotBlank()
+        3 -> sessionDuration.isNotBlank()
+        4 -> experience.isNotBlank()
+        5 -> trainingDuration.isNotBlank()
+        6 -> selectedEquipment.isNotEmpty()
+        7 -> location.isNotBlank()
+        8 -> true // Injuries is optional
+        9 -> selectedFocusAreas.isNotEmpty()
+        10 -> timeOfDay.isNotBlank()
+        11 -> sleepHours.isNotBlank()
+        12 -> exercisePreference.isNotBlank()
+        13 -> true // Additional info is optional
         else -> false
     }
 }

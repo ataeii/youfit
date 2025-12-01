@@ -6,6 +6,7 @@ data class UserStats(
     val age: Int,
     val weightKg: Double,
     val heightCm: Double,
+    val country: String,
     val primaryGoal: String,
     val daysPerWeek: Int,
     val sessionDuration: String,
