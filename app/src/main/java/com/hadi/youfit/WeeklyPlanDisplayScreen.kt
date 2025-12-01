@@ -32,7 +32,9 @@ import kotlin.math.abs
 fun WeeklyPlanDisplayScreen(
     plan: WeeklyPlan,
     onNewWorkoutClick: () -> Unit = {},
+    onRegenerateClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
+    onMetricsClick: () -> Unit = {},
     onFeedbackClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -61,7 +63,9 @@ fun WeeklyPlanDisplayScreen(
                 selectedDay = Pair(week, day)
             },
             onNewWorkoutClick = onNewWorkoutClick,
+            onRegenerateClick = onRegenerateClick,
             onProfileClick = onProfileClick,
+            onMetricsClick = onMetricsClick,
             onFeedbackClick = onFeedbackClick
         )
     }
@@ -72,11 +76,14 @@ fun WeekOverviewScreen(
     plan: WeeklyPlan,
     onDayClick: (Week, Day) -> Unit,
     onNewWorkoutClick: () -> Unit,
+    onRegenerateClick: () -> Unit,
     onProfileClick: () -> Unit,
+    onMetricsClick: () -> Unit,
     onFeedbackClick: () -> Unit
 ) {
     val context = LocalContext.current
     var showNewWorkoutDialog by remember { mutableStateOf(false) }
+    var showRegenerateDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -126,6 +133,16 @@ fun WeekOverviewScreen(
                         contentDescription = "پروفایل",
                         modifier = Modifier.size(24.dp)
                     )
+
+                }
+
+                // Metrics button
+                IconButton(onClick = onMetricsClick) {
+                    Icon(
+                        imageVector = Icons.Default.List,
+                        contentDescription = "شاخص‌های بدن",
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
 
                 // Feedback button
@@ -137,10 +154,19 @@ fun WeekOverviewScreen(
                     )
                 }
 
-                // New workout button
-                IconButton(onClick = { showNewWorkoutDialog = true }) {
+                // Regenerate button
+                IconButton(onClick = { showRegenerateDialog = true }) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
+                        contentDescription = "بازسازی برنامه",
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
+                // New workout button (Start Over)
+                IconButton(onClick = { showNewWorkoutDialog = true }) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
                         contentDescription = "برنامه جدید",
                         modifier = Modifier.size(24.dp)
                     )
@@ -191,16 +217,36 @@ fun WeekOverviewScreen(
                     onDayClick = { day -> onDayClick(week, day) }
                 )
             }
+
+            item {
+                Spacer(modifier = Modifier.height(16.dp))
+                OutlinedButton(
+                    onClick = { showRegenerateDialog = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.primary
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("بازسازی برنامه (Regenerate)")
+                }
+                Spacer(modifier = Modifier.height(32.dp))
+            }
         }
     }
 
-    // New Workout Confirmation Dialog
+    // New Workout Confirmation Dialog (Start Over)
     if (showNewWorkoutDialog) {
         AlertDialog(
             onDismissRequest = { showNewWorkoutDialog = false },
             icon = {
                 Icon(
-                    imageVector = Icons.Default.Refresh,
+                    imageVector = Icons.Default.Add,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(48.dp)
@@ -208,14 +254,14 @@ fun WeekOverviewScreen(
             },
             title = {
                 Text(
-                    text = "ساخت برنامه جدید؟",
+                    text = "شروع دوباره؟",
                     textAlign = TextAlign.Right,
                     modifier = Modifier.fillMaxWidth()
                 )
             },
             text = {
                 Text(
-                    text = "آیا می‌خواهید برنامه تمرینی جدیدی بسازید؟ برنامه فعلی شما ذخیره خواهد شد.",
+                    text = "آیا می‌خواهید اطلاعات خود را دوباره وارد کنید؟",
                     textAlign = TextAlign.Right,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -227,11 +273,55 @@ fun WeekOverviewScreen(
                         onNewWorkoutClick()
                     }
                 ) {
-                    Text("بله، برنامه جدید")
+                    Text("بله، شروع دوباره")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showNewWorkoutDialog = false }) {
+                    Text("لغو")
+                }
+            }
+        )
+    }
+
+    // Regenerate Confirmation Dialog
+    if (showRegenerateDialog) {
+        AlertDialog(
+            onDismissRequest = { showRegenerateDialog = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(48.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = "بازسازی برنامه؟",
+                    textAlign = TextAlign.Right,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            text = {
+                Text(
+                    text = "آیا می‌خواهید با همین اطلاعات، برنامه جدیدی ساخته شود؟",
+                    textAlign = TextAlign.Right,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showRegenerateDialog = false
+                        onRegenerateClick()
+                    }
+                ) {
+                    Text("بله، بازسازی")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRegenerateDialog = false }) {
                     Text("لغو")
                 }
             }
@@ -587,7 +677,10 @@ fun WorkoutItem(exercise: Exercise, onVideoClick: (String) -> Unit) {
                     horizontalAlignment = Alignment.End
                 ) {
                     Text(
-                        text = exercise.name,
+                        text = if (exercise.nameEn.isNotEmpty()) 
+                            Utils.formatMixedText("${exercise.name} (${exercise.nameEn})") 
+                        else 
+                            Utils.formatMixedText(exercise.name),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Right,
@@ -599,7 +692,7 @@ fun WorkoutItem(exercise: Exercise, onVideoClick: (String) -> Unit) {
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "${exercise.sets}\u200F ست × ${exercise.reps}\u200F تکرار",
+                        text = Utils.formatMixedText("${Utils.toPersianDigits(exercise.sets.toString())} ست × ${Utils.toPersianDigits(exercise.reps)} تکرار"),
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Right,
                         color = if (isCompleted)
@@ -646,7 +739,7 @@ fun WorkoutItem(exercise: Exercise, onVideoClick: (String) -> Unit) {
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
-                        text = exercise.description,
+                        text = Utils.formatMixedText(exercise.description),
                         style = MaterialTheme.typography.bodyMedium,
                         lineHeight = MaterialTheme.typography.bodyMedium.fontSize.value.times(1.5).sp,
                         textAlign = TextAlign.Right,
@@ -655,10 +748,12 @@ fun WorkoutItem(exercise: Exercise, onVideoClick: (String) -> Unit) {
 
                     // Rest time
                     Text(
-                        text = "استراحت: ${exercise.restSeconds}\u200F ثانیه",
+                        text = Utils.formatMixedText("استراحت: ${Utils.toPersianDigits(exercise.restSeconds.toString())} ثانیه"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Right,
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     // Common mistakes
@@ -681,7 +776,7 @@ fun WorkoutItem(exercise: Exercise, onVideoClick: (String) -> Unit) {
                                     verticalAlignment = Alignment.Top
                                 ) {
                                     Text(
-                                        text = mistake,
+                                        text = Utils.formatMixedText(mistake),
                                         style = MaterialTheme.typography.bodyMedium,
                                         textAlign = TextAlign.Right,
                                         modifier = Modifier.weight(1f)
@@ -714,7 +809,7 @@ fun WorkoutItem(exercise: Exercise, onVideoClick: (String) -> Unit) {
                                     verticalAlignment = Alignment.Top
                                 ) {
                                     Text(
-                                        text = warning,
+                                        text = Utils.formatMixedText(warning),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.error,
                                         textAlign = TextAlign.Right,

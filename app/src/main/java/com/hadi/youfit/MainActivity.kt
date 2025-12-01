@@ -18,6 +18,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Scaffold
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,6 +64,7 @@ class MainActivity : ComponentActivity() {
 
 // Navigation screens
 sealed class Screen {
+    object Welcome : Screen()
     object InitialProfile : Screen()
     object Onboarding : Screen()
     object LoginRecommendation : Screen()
@@ -68,6 +72,7 @@ sealed class Screen {
     object WorkoutDisplay : Screen()
     object Profile : Screen()
     object Feedback : Screen()
+    object Metrics : Screen()
 }
 
 @Composable
@@ -79,7 +84,7 @@ fun YouFitApp() {
     // Initial screen logic: If logged in -> WorkoutDisplay, else -> InitialProfile
     var currentScreen by remember {
         mutableStateOf<Screen>(
-            if (auth.currentUser != null) Screen.WorkoutDisplay else Screen.InitialProfile
+            if (auth.currentUser != null) Screen.WorkoutDisplay else Screen.Welcome
         )
     }
     
@@ -89,23 +94,18 @@ fun YouFitApp() {
     var isLoading by remember { mutableStateOf(false) }
     var showLimitReachedDialog by remember { mutableStateOf(false) }
     var showPromoCodeDialog by remember { mutableStateOf(false) }
+    var showRegenerateDialog by remember { mutableStateOf(false) }
     var hoursUntilNext by remember { mutableStateOf(0) }
     var promoCode by remember { mutableStateOf("") }
     var promoCodeMessage by remember { mutableStateOf("") }
+
     val scope = rememberCoroutineScope()
 
-    // Authentication state listener
-    androidx.compose.runtime.DisposableEffect(Unit) {
-        val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-            currentUser = firebaseAuth.currentUser
-            isAuthenticated = currentUser != null
-            Log.d("YouFit", "Auth state changed: ${if (isAuthenticated) "signed in as ${currentUser?.email}" else "signed out"}")
-        }
-        auth.addAuthStateListener(authStateListener)
-        onDispose {
-            auth.removeAuthStateListener(authStateListener)
-        }
-    }
+    val snackbarHostState = remember { SnackbarHostState() }
+    var showErrorDialog by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf("") }
+
+    // ... (existing code) ...
 
     // Function to generate workout
     fun generateWorkout(stats: UserStats, saveToFirestore: Boolean) {
@@ -122,6 +122,8 @@ fun YouFitApp() {
                             hoursUntilNext = result.hoursUntilNext
                             isLoading = false
                             showLimitReachedDialog = true
+                            // Go to WorkoutDisplay so the dialog shows over the main screen, not Auth
+                            currentScreen = Screen.WorkoutDisplay
                         }
                     }
                 }
@@ -139,7 +141,8 @@ fun YouFitApp() {
                                 yearOfBirth = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) - stats.age,
                                 gender = stats.gender,
                                 weightKg = stats.weightKg,
-                                heightCm = stats.heightCm
+                                heightCm = stats.heightCm,
+                                country = stats.country
                             )
                             FirestoreRepository.saveUserProfile(profile)
                         } catch (e: Exception) {
@@ -173,126 +176,287 @@ fun YouFitApp() {
         }
     }
 
-    if (isLoading) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-            Text(text = "در حال ساخت برنامه شخصی‌سازی شده شما...", modifier = Modifier.padding(top = 64.dp))
-        }
-    } else {
-        when (currentScreen) {
-            Screen.InitialProfile -> {
-                InitialProfileScreen(
-                    onContinue = { profile ->
-                        initialProfile = profile
-                        currentScreen = Screen.Onboarding
-                    }
+    if (showPromoCodeDialog) {
+        // ... (existing promo code dialog) ...
+    }
+
+    if (showRegenerateDialog) {
+        AlertDialog(
+            onDismissRequest = { showRegenerateDialog = false },
+            title = { Text("ساخت برنامه جدید", textAlign = TextAlign.Right) },
+            text = {
+                Text(
+                    "آیا می‌خواهید پرسشنامه را مجدداً پر کنید و برنامه جدیدی بسازید؟",
+                    textAlign = TextAlign.Right
                 )
-            }
-
-            Screen.Onboarding -> {
-                initialProfile?.let { profile ->
-                    OnboardingScreen(
-                        initialProfile = profile,
-                        onComplete = { stats ->
-                            userStats = stats
-                            currentScreen = Screen.LoginRecommendation
-                        }
-                    )
-                } ?: run {
-                    // Should not happen, but if it does, go back
-                    currentScreen = Screen.InitialProfile
-                }
-            }
-
-            Screen.LoginRecommendation -> {
-                LoginRecommendationScreen(
-                    onSignIn = {
-                        currentScreen = Screen.Auth
-                    },
-                    onSkip = {
-                        userStats?.let { stats ->
-                            generateWorkout(stats, saveToFirestore = false)
-                        }
-                    }
-                )
-            }
-
-            Screen.Auth -> {
-                AuthScreen(onAuthSuccess = {
-                    // If we have userStats, it means we came from onboarding -> Save & Generate
-                    if (userStats != null) {
-                        generateWorkout(userStats!!, saveToFirestore = true)
-                    } else {
-                        // Otherwise just go to workout display (normal login)
-                        currentScreen = Screen.WorkoutDisplay
-                    }
-                })
-            }
-
-            Screen.WorkoutDisplay -> {
-                weeklyPlan?.let { plan ->
-                    WeeklyPlanDisplayScreen(
-                        plan = plan,
-                        onNewWorkoutClick = {
-                            // Start over
-                            currentScreen = Screen.InitialProfile
-                        },
-                        onProfileClick = {
-                            currentScreen = Screen.Profile
-                        },
-                        onFeedbackClick = {
-                            currentScreen = Screen.Feedback
-                        }
-                    )
-                } ?: run {
-                    // If no plan loaded yet
-                    if (isAuthenticated) {
-                        // Try to load latest plan from Firestore
-                        LaunchedEffect(Unit) {
-                            isLoading = true
-                            val result = FirestoreRepository.getLatestWorkoutPlan(currentUser!!.uid)
-                            result.getOrNull()?.let { plan ->
-                                weeklyPlan = plan
-                                isLoading = false
-                            } ?: run {
-                                // No history, go to InitialProfile
-                                isLoading = false
+            },
+            confirmButton = {
+                Button(onClick = {
+                    showRegenerateDialog = false
+                    // Restart questionnaire (Skip Bio if profile exists)
+                    scope.launch {
+                        currentUser?.let { user ->
+                            val profileResult = FirestoreRepository.getUserProfile(user.uid)
+                            val profile = profileResult.getOrNull()
+                            if (profile != null) {
+                                initialProfile = InitialProfile(
+                                    name = profile.name,
+                                    gender = profile.gender,
+                                    age = profile.getAge(),
+                                    height = profile.heightCm,
+                                    country = profile.country.ifEmpty { "ایران" }
+                                )
+                                currentScreen = Screen.Onboarding
+                            } else {
                                 currentScreen = Screen.InitialProfile
                             }
+                        } ?: run {
+                            currentScreen = Screen.InitialProfile
                         }
-                    } else {
-                        currentScreen = Screen.InitialProfile
                     }
-                }
+                }) { Text("بله، شروع مجدد") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRegenerateDialog = false }) { Text("خیر، بعداً") }
             }
+        )
+    }
 
-            Screen.Profile -> {
-                ProfileScreen(
-                    onBackClick = {
-                        currentScreen = Screen.WorkoutDisplay
-                    },
-                    onSignOut = {
-                        auth.signOut()
-                        currentScreen = Screen.InitialProfile
-                        userStats = null
-                        weeklyPlan = null
-                        initialProfile = null
-                    }
-                )
-            }
-
-            Screen.Feedback -> {
-                FeedbackScreen(
-                    onBackClick = {
-                        currentScreen = Screen.WorkoutDisplay
-                    }
-                )
-            }
+    // Authentication state listener
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+            currentUser = firebaseAuth.currentUser
+            isAuthenticated = currentUser != null
+            Log.d("YouFit", "Auth state changed: ${if (isAuthenticated) "signed in as ${currentUser?.email}" else "signed out"}")
+        }
+        auth.addAuthStateListener(authStateListener)
+        onDispose {
+            auth.removeAuthStateListener(authStateListener)
         }
     }
 
-    // Dialogs (Limit Reached & Promo Code)
-    if (showLimitReachedDialog) {
+
+
+
+    
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { paddingValues ->
+        Box(modifier = Modifier.padding(paddingValues)) {
+            if (isLoading) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                    Text(text = "در حال ساخت برنامه شخصی‌سازی شده شما...", modifier = Modifier.padding(top = 64.dp))
+                }
+            } else {
+                when (currentScreen) {
+                    Screen.Welcome -> {
+                        WelcomeScreen(
+                            onLoginClick = {
+                                currentScreen = Screen.Auth
+                            },
+                            onStartClick = {
+                                currentScreen = Screen.InitialProfile
+                            }
+                        )
+                    }
+
+                    Screen.InitialProfile -> {
+                        InitialProfileScreen(
+                            onContinue = { profile ->
+                                initialProfile = profile
+                                currentScreen = Screen.Onboarding
+                            },
+                            onBack = {
+                                if (currentUser != null) {
+                                    auth.signOut()
+                                }
+                                currentScreen = Screen.Welcome
+                            }
+                        )
+                    }
+
+
+                    Screen.Onboarding -> {
+                        initialProfile?.let { profile ->
+                            OnboardingScreen(
+                                initialProfile = profile,
+                                onComplete = { stats ->
+                                    userStats = stats
+                                    if (currentUser != null) {
+                                        // Already logged in (e.g. regenerating), generate and save directly
+                                        generateWorkout(stats, saveToFirestore = true)
+                                    } else {
+                                        // New user, go to login recommendation
+                                        currentScreen = Screen.LoginRecommendation
+                                    }
+                                }
+                            )
+                        } ?: run {
+                            // Should not happen, but if it does, go back
+                            currentScreen = Screen.InitialProfile
+                        }
+                    }
+
+                    Screen.LoginRecommendation -> {
+                        LoginRecommendationScreen(
+                            onSignIn = {
+                                currentScreen = Screen.Auth
+                            },
+                            onSkip = {
+                                userStats?.let { stats ->
+                                    generateWorkout(stats, saveToFirestore = false)
+                                }
+                            }
+                        )
+                    }
+
+                    Screen.Auth -> {
+                        AuthScreen(onAuthSuccess = {
+                            // If we have userStats, it means we came from onboarding -> Save & Generate
+                            if (userStats != null) {
+                                generateWorkout(userStats!!, saveToFirestore = true)
+                            } else {
+                                // Otherwise just go to workout display (normal login)
+                                currentScreen = Screen.WorkoutDisplay
+                            }
+                        })
+                    }
+
+                    Screen.WorkoutDisplay -> {
+                        weeklyPlan?.let { plan ->
+                            WeeklyPlanDisplayScreen(
+                                plan = plan,
+                                onNewWorkoutClick = {
+                                    // Start over (Skip Bio if profile exists)
+                                    scope.launch {
+                                        currentUser?.let { user ->
+                                            val profileResult = FirestoreRepository.getUserProfile(user.uid)
+                                            val profile = profileResult.getOrNull()
+                                            if (profile != null) {
+                                                initialProfile = InitialProfile(
+                                                    name = profile.name,
+                                                    gender = profile.gender,
+                                                    age = profile.getAge(),
+                                                    height = profile.heightCm,
+                                                    country = profile.country.ifEmpty { "ایران" }
+                                                )
+                                                currentScreen = Screen.Onboarding
+                                            } else {
+                                                currentScreen = Screen.InitialProfile
+                                            }
+                                        } ?: run {
+                                            currentScreen = Screen.InitialProfile
+                                        }
+                                    }
+                                },
+                                onRegenerateClick = {
+                                    // Check limit logic handled in generateWorkout? No, we need to check BEFORE navigating
+                                    // But since we want to restart questionnaire, we should check limit here?
+                                    // Actually, the user said: "if < 24h ask for code... if > 24h confirm... then restart questionnaire"
+                                    
+                                    // We need to check the limit first.
+                                    scope.launch {
+                                        isLoading = true
+                                        currentUser?.let { user ->
+                                            val checkResult = FirestoreRepository.checkCanGenerateWorkout(user.uid)
+                                            checkResult.getOrNull()?.let { result ->
+                                                isLoading = false
+                                                if (!result.canGenerate) {
+                                                    hoursUntilNext = result.hoursUntilNext
+                                                    showLimitReachedDialog = true
+                                                } else {
+                                                    // Can generate -> Show confirm dialog to restart
+                                                    // We can reuse showRegenerateDialog but change text? 
+                                                    // Or just assume showRegenerateDialog is the "Confirm" dialog
+                                                    // Let's use a new state or repurpose
+                                                    showRegenerateDialog = true 
+                                                }
+                                            }
+                                        } ?: run {
+                                            isLoading = false
+                                            // Not logged in? Should not happen in WorkoutDisplay
+                                        }
+                                    }
+                                },
+                                onProfileClick = {
+                                    currentScreen = Screen.Profile
+                                },
+                                onFeedbackClick = {
+                                    currentScreen = Screen.Feedback
+                                }
+                            )
+                        } ?: run {
+                            // If no plan loaded yet
+                            if (isAuthenticated) {
+                                // Show local loader while fetching
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator()
+                                }
+                                
+                                // Try to load latest plan from Firestore
+                                LaunchedEffect(Unit) {
+                                    Log.d("YouFit", "Attempting to fetch latest workout for user: ${currentUser!!.uid}")
+                                    val result = FirestoreRepository.getLatestWorkoutPlan(currentUser!!.uid)
+                                    
+                                    val plan = result.getOrNull()
+                                    if (plan != null) {
+                                        Log.d("YouFit", "Plan retrieved successfully: ${plan.name}")
+                                        weeklyPlan = plan
+                                    } else {
+                                        val exception = result.exceptionOrNull()
+                                        if (exception != null) {
+                                            Log.e("YouFit", "Error retrieving plan", exception)
+                                            errorMessage = "خطا در دریافت برنامه: ${exception.message}"
+                                            showErrorDialog = true
+                                        } else {
+                                            Log.d("YouFit", "No plan found. Result: $result")
+                                            errorMessage = "هیچ برنامه ذخیره شده‌ای یافت نشد."
+                                            showErrorDialog = true
+                                        }
+                                        // Do not redirect immediately. Let the dialog handle it.
+                                    }
+                                }
+                            } else {
+                                currentScreen = Screen.InitialProfile
+                            }
+                        }
+                    }
+
+                    Screen.Profile -> {
+                        ProfileScreen(
+                            onBackClick = {
+                                currentScreen = Screen.WorkoutDisplay
+                            },
+                            onSignOut = {
+                                auth.signOut()
+                                currentScreen = Screen.InitialProfile
+                                userStats = null
+                                weeklyPlan = null
+                                initialProfile = null
+                            }
+                        )
+                    }
+                    
+                    Screen.Metrics -> {
+                        MetricsScreen(
+                            onBackClick = {
+                                currentScreen = Screen.WorkoutDisplay
+                            }
+                        )
+                    }
+
+                    Screen.Feedback -> {
+                        FeedbackScreen(
+                            onBackClick = {
+                                currentScreen = Screen.WorkoutDisplay
+                            }
+                        )
+                    }
+                }
+            }
+            // Dialogs (Limit Reached & Promo Code)
+            if (showLimitReachedDialog) {
         AlertDialog(
             onDismissRequest = { showLimitReachedDialog = false },
             title = { Text("محدودیت زمانی", textAlign = TextAlign.Right) },
@@ -332,14 +496,36 @@ fun YouFitApp() {
             },
             confirmButton = {
                 Button(onClick = {
+                    Log.d("YouFit", "Attempting to redeem code: $promoCode")
                     scope.launch {
                         currentUser?.let { user ->
                             val result = FirestoreRepository.redeemPromoCode(user.uid, promoCode)
                             promoCodeMessage = result.getOrNull()?.message ?: "خطا"
+                            Log.d("YouFit", "Redeem result: ${result.getOrNull()}")
                             if (result.getOrNull()?.success == true) {
                                 kotlinx.coroutines.delay(1000)
                                 showPromoCodeDialog = false
+                                
+                                // Fetch profile to skip InitialProfile screen if possible
+                                val profileResult = FirestoreRepository.getUserProfile(user.uid)
+                                val profile = profileResult.getOrNull()
+                                
+                                if (profile != null) {
+                                    initialProfile = InitialProfile(
+                                        name = profile.name,
+                                        gender = profile.gender,
+                                        age = profile.getAge(),
+                                        height = profile.heightCm,
+                                        country = profile.country.ifEmpty { "ایران" }
+                                    )
+                                    currentScreen = Screen.Onboarding
+                                } else {
+                                    currentScreen = Screen.InitialProfile
+                                }
                             }
+                        } ?: run {
+                            Log.e("YouFit", "Cannot redeem code: User is null")
+                            promoCodeMessage = "لطفاً وارد حساب کاربری شوید"
                         }
                     }
                 }) { Text("تایید") }
@@ -349,4 +535,52 @@ fun YouFitApp() {
             }
         )
     }
-}
+
+    if (showErrorDialog) {
+        AlertDialog(
+            onDismissRequest = { showErrorDialog = false },
+            title = { Text("وضعیت برنامه", textAlign = TextAlign.Right) },
+            text = { Text(errorMessage, textAlign = TextAlign.Right) },
+            confirmButton = {
+                Button(onClick = {
+                    showErrorDialog = false
+                    // Skip Bio if profile exists
+                    scope.launch {
+                        currentUser?.let { user ->
+                            val profileResult = FirestoreRepository.getUserProfile(user.uid)
+                            val profile = profileResult.getOrNull()
+                            if (profile != null) {
+                                initialProfile = InitialProfile(
+                                    name = profile.name,
+                                    gender = profile.gender,
+                                    age = profile.getAge(),
+                                    height = profile.heightCm,
+                                    country = profile.country.ifEmpty { "ایران" }
+                                )
+                                currentScreen = Screen.Onboarding
+                            } else {
+                                currentScreen = Screen.InitialProfile
+                            }
+                        } ?: run {
+                            currentScreen = Screen.InitialProfile
+                        }
+                    }
+                }) {
+                    Text("ساخت برنامه جدید")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showErrorDialog = false
+                    // Retry logic could go here, but for now just close
+                }) {
+                    Text("بستن")
+                }
+            }
+        )
+    }
+    }
+    }
+    }
+
+

@@ -41,25 +41,32 @@ fun AuthScreen(
     val googleSignInLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
+        android.util.Log.d("YouFit", "Google Sign-In result code: ${result.resultCode}")
         if (result.resultCode == Activity.RESULT_OK) {
             val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
             try {
                 val account = task.getResult(ApiException::class.java)
+                android.util.Log.d("YouFit", "Google Sign-In successful: ${account.email}")
                 val credential = GoogleAuthProvider.getCredential(account.idToken, null)
                 isLoading = true
                 auth.signInWithCredential(credential)
                     .addOnCompleteListener { authTask ->
                         isLoading = false
                         if (authTask.isSuccessful) {
+                            android.util.Log.d("YouFit", "Firebase auth successful")
                             onAuthSuccess()
                         } else {
+                            android.util.Log.e("YouFit", "Firebase auth failed", authTask.exception)
                             errorMessage = "خطا در ورود با گوگل: ${authTask.exception?.message}"
                         }
                     }
             } catch (e: ApiException) {
                 isLoading = false
+                android.util.Log.e("YouFit", "Google Sign-In API exception", e)
                 errorMessage = "خطا در ورود با گوگل: ${e.message}"
             }
+        } else {
+            android.util.Log.e("YouFit", "Google Sign-In failed or cancelled")
         }
     }
 
@@ -280,13 +287,18 @@ fun AuthScreen(
         // Google Sign-In button
         OutlinedButton(
             onClick = {
+                android.util.Log.d("YouFit", "Google Sign-In button clicked")
                 errorMessage = null
                 val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
                     .requestIdToken("864759214678-b9q91pqo2ks7k6u7edk6cfsb87chb2bo.apps.googleusercontent.com")
                     .requestEmail()
                     .build()
                 val googleSignInClient = GoogleSignIn.getClient(context, gso)
-                googleSignInLauncher.launch(googleSignInClient.signInIntent)
+                
+                // Sign out first to force account selection
+                googleSignInClient.signOut().addOnCompleteListener {
+                    googleSignInLauncher.launch(googleSignInClient.signInIntent)
+                }
             },
             modifier = Modifier
                 .fillMaxWidth()

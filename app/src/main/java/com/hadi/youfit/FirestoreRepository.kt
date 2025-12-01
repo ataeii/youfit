@@ -263,7 +263,8 @@ object FirestoreRepository {
 
     suspend fun getLatestWorkoutPlan(userId: String): Result<WeeklyPlan?> {
         return try {
-            val snapshot = db.collection("users")
+            // Try to get the latest by timestamp
+            var snapshot = db.collection("users")
                 .document(userId)
                 .collection("workouts")
                 .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
@@ -271,17 +272,83 @@ object FirestoreRepository {
                 .get()
                 .await()
 
+            if (snapshot.isEmpty) {
+                Log.d(TAG, "No workouts found with timestamp. Trying fallback (unordered).")
+                // Fallback: Get any document (for legacy data without timestamp)
+                snapshot = db.collection("users")
+                    .document(userId)
+                    .collection("workouts")
+                    .limit(1)
+                    .get()
+                    .await()
+            }
+
             val latestWorkout = snapshot.documents.firstOrNull()
-            val plan = latestWorkout?.get("plan") as? WeeklyPlan
             
-            Log.d(TAG, "Retrieved latest workout plan for user: $userId")
-            Result.success(plan)
+            if (latestWorkout != null) {
+                Log.d(TAG, "Raw document data: ${latestWorkout.data}")
+                try {
+                    val workoutDoc = latestWorkout.toObject(WorkoutDocument::class.java)
+                    Log.d(TAG, "Deserialized doc: $workoutDoc")
+                    val plan = workoutDoc?.plan
+                    Log.d(TAG, "Extracted plan: $plan")
+                    Result.success(plan)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error deserializing workout doc", e)
+                    Result.failure(e)
+                }
+            } else {
+                Log.d(TAG, "No workout documents found for user: $userId")
+                Result.success(null)
+            }
         } catch (e: Exception) {
+            if (e is java.util.concurrent.CancellationException) throw e
             Log.e(TAG, "Error getting latest workout plan", e)
             Result.failure(e)
         }
     }
+
+    // Body Metrics
+    suspend fun saveBodyMetric(userId: String, metric: BodyMetric): Result<Unit> {
+        return try {
+            val collection = db.collection("users").document(userId).collection("metrics")
+            val docRef = if (metric.id.isEmpty()) collection.document() else collection.document(metric.id)
+            
+            val metricToSave = metric.copy(id = docRef.id)
+            docRef.set(metricToSave).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error saving body metric", e)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun getBodyMetrics(userId: String): Result<List<BodyMetric>> {
+        return try {
+            val snapshot = db.collection("users")
+                .document(userId)
+                .collection("metrics")
+                .orderBy("date", com.google.firebase.firestore.Query.Direction.DESCENDING)
+                .get()
+                .await()
+            
+            val metrics = snapshot.toObjects(BodyMetric::class.java)
+            Result.success(metrics)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error getting body metrics", e)
+            Result.failure(e)
+        }
+    }
 }
+
+// Helper class for Firestore deserialization
+@com.google.firebase.firestore.IgnoreExtraProperties
+data class WorkoutDocument(
+    val workoutId: String = "",
+    val plan: WeeklyPlan? = null,
+    val userStats: UserStats? = null,
+    val timestamp: Long = 0
+)
 
 // Data classes for freemium
 data class CanGenerateResult(

@@ -51,7 +51,9 @@
       "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb logcat -d -t 50)",
       "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb logcat -d -t 100 -s YouFit:D)",
       "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb logcat -d -t 30 -s YouFit:D ActivityManager:I)",
-      "Bash(echo:*)"
+      "Bash(echo:*)",
+      "Bash(./gradlew bundleRelease:*)",
+      "Bash(\"/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/jarsigner\" -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab)"
     ],
     "deny": [],
     "ask": []

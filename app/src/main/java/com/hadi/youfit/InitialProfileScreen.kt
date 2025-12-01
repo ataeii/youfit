@@ -24,12 +24,15 @@ data class InitialProfile(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun InitialProfileScreen(onContinue: (InitialProfile) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var gender by remember { mutableStateOf("") }
-    var age by remember { mutableStateOf("") }
-    var height by remember { mutableStateOf("") }
-    var country by remember { mutableStateOf("") }
+fun InitialProfileScreen(
+    onContinue: (InitialProfile) -> Unit,
+    onBack: (() -> Unit)? = null
+) {
+    var name by remember { mutableStateOf("کاربر تست") }
+    var gender by remember { mutableStateOf("مرد") }
+    var age by remember { mutableStateOf("30") }
+    var height by remember { mutableStateOf("180") }
+    var country by remember { mutableStateOf("ایران") }
 
     val isValid = name.isNotBlank() && 
                   gender.isNotBlank() && 
@@ -264,6 +267,15 @@ fun InitialProfileScreen(onContinue: (InitialProfile) -> Unit) {
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
+        }
+
+        if (onBack != null) {
+            TextButton(
+                onClick = onBack,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("ورود به حساب", color = MaterialTheme.colorScheme.secondary)
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))

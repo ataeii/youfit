@@ -8,6 +8,7 @@ data class UserProfile(
     val gender: String = "",
     val weightKg: Double = 0.0,
     val heightCm: Double = 0.0,
+    val country: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
     val lastWorkoutGenerated: Long = 0

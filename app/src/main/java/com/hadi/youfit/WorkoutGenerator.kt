@@ -60,7 +60,7 @@ User Info:
 CRITICAL: Return ONLY valid JSON. NO explanations, NO greetings, NO extra text.
 Return exactly this structure with 1 week, 1 day, 5 exercises in Persian:
 
-{"name":"برنامه تمرینی","description":"توضیحات برنامه","targetAudience":"مخاطب هدف","weeks":[{"weekNumber":1,"days":[{"dayNumber":1,"dayName":"روز ۱","workouts":[{"name":"نام حرکت","description":"توضیح حرکت","videoUrl":"","sets":3,"reps":"10","restSeconds":60,"commonMistakes":["اشتباه ۱"],"injuryWarnings":["هشدار ۱"]}]}]}]}
+{"name":"برنامه تمرینی","description":"توضیحات برنامه","targetAudience":"مخاطب هدف","weeks":[{"weekNumber":1,"days":[{"dayNumber":1,"dayName":"روز ۱","workouts":[{"name":"نام حرکت","nameEn":"Exercise Name","description":"توضیح حرکت","videoUrl":"","sets":3,"reps":"10","restSeconds":60,"commonMistakes":["اشتباه ۱"],"injuryWarnings":["هشدار ۱"]}]}]}]}
         """.trimIndent()
 
         try {
@@ -181,6 +181,7 @@ Return exactly this structure with 1 week, 1 day, 5 exercises in Persian:
                     workouts.add(
                         Exercise(
                             name = workoutJson.optString("name"),
+                            nameEn = workoutJson.optString("nameEn"),
                             description = workoutJson.optString("description"),
                             videoUrl = workoutJson.optString("videoUrl"),
                             sets = workoutJson.optInt("sets"),
