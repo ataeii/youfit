@@ -4,6 +4,11 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Restrict to phones only, exclude tablets -->
+    <supports-screens
+        android:requiresSmallestWidthDp="320"
+        android:compatibleWidthLimitDp="480" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
