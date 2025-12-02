@@ -1,5 +1,6 @@
 package com.hadi.youfit
 
+import android.util.Log
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.verticalScroll
@@ -9,6 +10,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,11 +33,14 @@ fun MetricsScreen(
     val auth = FirebaseAuth.getInstance()
     val currentUser = auth.currentUser
     val scope = rememberCoroutineScope()
-    
+    val snackbarHostState = remember { SnackbarHostState() }
+
     var metrics by remember { mutableStateOf<List<BodyMetric>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var showAddDialog by remember { mutableStateOf(false) }
-    
+    var metricToDelete by remember { mutableStateOf<BodyMetric?>(null) }
+    var isDeleting by remember { mutableStateOf(false) }
+
     // Load metrics
     LaunchedEffect(currentUser?.uid) {
         currentUser?.uid?.let { userId ->
@@ -42,6 +48,7 @@ fun MetricsScreen(
             val result = FirestoreRepository.getBodyMetrics(userId)
             metrics = result.getOrNull() ?: emptyList()
             isLoading = false
+            Log.d("MetricsScreen", "Loaded ${metrics.size} metrics")
         }
     }
 
@@ -68,6 +75,9 @@ fun MetricsScreen(
             ) {
                 Icon(Icons.Default.Add, contentDescription = "افزودن")
             }
+        },
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState)
         }
     ) { paddingValues ->
         Box(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
@@ -95,12 +105,85 @@ fun MetricsScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(metrics) { metric ->
-                        MetricItem(metric)
+                    items(metrics, key = { it.id }) { metric ->
+                        MetricItem(
+                            metric = metric,
+                            onDeleteClick = { metricToDelete = it }
+                        )
                     }
                 }
             }
         }
+    }
+
+    // Delete confirmation dialog
+    metricToDelete?.let { metric ->
+        AlertDialog(
+            onDismissRequest = {
+                if (!isDeleting) {
+                    metricToDelete = null
+                }
+            },
+            title = { Text("حذف رکورد", textAlign = TextAlign.Right) },
+            text = {
+                val dateFormat = SimpleDateFormat("yyyy/MM/dd", Locale.getDefault())
+                if (isDeleting) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator()
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("در حال حذف...", textAlign = TextAlign.Right)
+                    }
+                } else {
+                    Text(
+                        "آیا می‌خواهید رکورد ${dateFormat.format(Date(metric.date))} را حذف کنید؟",
+                        textAlign = TextAlign.Right
+                    )
+                }
+            },
+            confirmButton = {
+                if (!isDeleting) {
+                    Button(
+                        onClick = {
+                            Log.d("MetricsScreen", "Delete button clicked for metric ID: '${metric.id}'")
+                            isDeleting = true
+                            scope.launch {
+                                try {
+                                    currentUser?.uid?.let { userId ->
+                                        Log.d("MetricsScreen", "Attempting to delete metric ID: '${metric.id}' for user: $userId")
+                                        val result = FirestoreRepository.deleteBodyMetric(userId, metric.id)
+                                        if (result.isSuccess) {
+                                            Log.d("MetricsScreen", "Delete successful, reloading metrics")
+                                            // Reload metrics
+                                            val updatedList = FirestoreRepository.getBodyMetrics(userId).getOrNull() ?: emptyList()
+                                            metrics = updatedList
+                                            snackbarHostState.showSnackbar("رکورد با موفقیت حذف شد")
+                                        } else {
+                                            Log.e("MetricsScreen", "Delete failed: ${result.exceptionOrNull()?.message}")
+                                            snackbarHostState.showSnackbar("خطا در حذف رکورد: ${result.exceptionOrNull()?.message}")
+                                        }
+                                    }
+                                } finally {
+                                    isDeleting = false
+                                    metricToDelete = null
+                                }
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error
+                        )
+                    ) {
+                        Text("حذف")
+                    }
+                }
+            },
+            dismissButton = {
+                if (!isDeleting) {
+                    TextButton(onClick = { metricToDelete = null }) {
+                        Text("لغو")
+                    }
+                }
+            }
+        )
     }
     
     if (showAddDialog) {
@@ -109,12 +192,18 @@ fun MetricsScreen(
             onSave = { newMetric ->
                 scope.launch {
                     currentUser?.uid?.let { userId ->
+                        Log.d("MetricsScreen", "Saving metric: $newMetric")
                         val result = FirestoreRepository.saveBodyMetric(userId, newMetric)
                         if (result.isSuccess) {
+                            Log.d("MetricsScreen", "Metric saved successfully")
                             // Reload list
                             val updatedList = FirestoreRepository.getBodyMetrics(userId).getOrNull() ?: emptyList()
                             metrics = updatedList
                             showAddDialog = false
+                            snackbarHostState.showSnackbar("رکورد با موفقیت ذخیره شد")
+                        } else {
+                            Log.e("MetricsScreen", "Error saving metric", result.exceptionOrNull())
+                            snackbarHostState.showSnackbar("خطا در ذخیره رکورد: ${result.exceptionOrNull()?.message}")
                         }
                     }
                 }
@@ -124,9 +213,12 @@ fun MetricsScreen(
 }
 
 @Composable
-fun MetricItem(metric: BodyMetric) {
+fun MetricItem(
+    metric: BodyMetric,
+    onDeleteClick: (BodyMetric) -> Unit
+) {
     val dateFormat = SimpleDateFormat("yyyy/MM/dd", Locale.getDefault())
-    
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -134,13 +226,30 @@ fun MetricItem(metric: BodyMetric) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = dateFormat.format(Date(metric.date)),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Right
-            )
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = { onDeleteClick(metric) },
+                    colors = IconButtonDefaults.iconButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = "حذف",
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Text(
+                    text = dateFormat.format(Date(metric.date)),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Right
+                )
+            }
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -174,6 +283,7 @@ fun MetricValue(label: String, value: String) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddMetricDialog(
     onDismiss: () -> Unit,
@@ -186,6 +296,31 @@ fun AddMetricDialog(
     var visceral by remember { mutableStateOf("") }
     var bone by remember { mutableStateOf("") }
     
+    // Date Picker state
+    var showDatePicker by remember { mutableStateOf(false) }
+    val calendar = Calendar.getInstance()
+    var selectedDate by remember { mutableStateOf(calendar.timeInMillis) }
+    val dateState = rememberDatePickerState(initialSelectedDateMillis = selectedDate)
+    
+    if (showDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    dateState.selectedDateMillis?.let { selectedDate = it }
+                    showDatePicker = false
+                }) { Text("تایید") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("لغو") }
+            }
+        ) {
+            DatePicker(state = dateState)
+        }
+    }
+
+    val dateFormat = SimpleDateFormat("yyyy/MM/dd", Locale.getDefault())
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("ثبت شاخص جدید", textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth()) },
@@ -194,6 +329,24 @@ fun AddMetricDialog(
                 modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                // Date Selection
+                OutlinedCard(
+                    onClick = { showDatePicker = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp).fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.DateRange, contentDescription = null)
+                        Text(
+                            text = "تاریخ: ${dateFormat.format(Date(selectedDate))}",
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
+                }
+
                 OutlinedTextField(
                     value = weight,
                     onValueChange = { weight = it },
@@ -251,6 +404,7 @@ fun AddMetricDialog(
                     if (w != null) {
                         onSave(
                             BodyMetric(
+                                date = selectedDate,
                                 weight = w,
                                 bodyFatPercentage = fat.toDoubleOrNull(),
                                 muscleMass = muscle.toDoubleOrNull(),

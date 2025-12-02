@@ -93,12 +93,9 @@ fun YouFitApp() {
     var weeklyPlan by remember { mutableStateOf<WeeklyPlan?>(null) }
     var isLoading by remember { mutableStateOf(false) }
     var showLimitReachedDialog by remember { mutableStateOf(false) }
-    var showPromoCodeDialog by remember { mutableStateOf(false) }
     var showRegenerateDialog by remember { mutableStateOf(false) }
     var hoursUntilNext by remember { mutableStateOf(0) }
-    var promoCode by remember { mutableStateOf("") }
-    var promoCodeMessage by remember { mutableStateOf("") }
-
+    
     val scope = rememberCoroutineScope()
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -176,9 +173,7 @@ fun YouFitApp() {
         }
     }
 
-    if (showPromoCodeDialog) {
-        // ... (existing promo code dialog) ...
-    }
+
 
     if (showRegenerateDialog) {
         AlertDialog(
@@ -384,6 +379,9 @@ fun YouFitApp() {
                                 },
                                 onFeedbackClick = {
                                     currentScreen = Screen.Feedback
+                                },
+                                onMetricsClick = {
+                                    currentScreen = Screen.Metrics
                                 }
                             )
                         } ?: run {
@@ -393,28 +391,55 @@ fun YouFitApp() {
                                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                     CircularProgressIndicator()
                                 }
-                                
+
                                 // Try to load latest plan from Firestore
                                 LaunchedEffect(Unit) {
                                     Log.d("YouFit", "Attempting to fetch latest workout for user: ${currentUser!!.uid}")
-                                    val result = FirestoreRepository.getLatestWorkoutPlan(currentUser!!.uid)
-                                    
-                                    val plan = result.getOrNull()
-                                    if (plan != null) {
-                                        Log.d("YouFit", "Plan retrieved successfully: ${plan.name}")
-                                        weeklyPlan = plan
-                                    } else {
-                                        val exception = result.exceptionOrNull()
-                                        if (exception != null) {
-                                            Log.e("YouFit", "Error retrieving plan", exception)
-                                            errorMessage = "خطا در دریافت برنامه: ${exception.message}"
-                                            showErrorDialog = true
+                                    try {
+                                        val result = FirestoreRepository.getLatestWorkoutPlan(currentUser!!.uid)
+
+                                        val plan = result.getOrNull()
+                                        if (plan != null) {
+                                            Log.d("YouFit", "Plan retrieved successfully: ${plan.name}")
+                                            weeklyPlan = plan
                                         } else {
-                                            Log.d("YouFit", "No plan found. Result: $result")
-                                            errorMessage = "هیچ برنامه ذخیره شده‌ای یافت نشد."
-                                            showErrorDialog = true
+                                            val exception = result.exceptionOrNull()
+                                            if (exception != null) {
+                                                // Error fetching plan (timeout, network, permissions, etc.)
+                                                Log.e("YouFit", "Error retrieving plan", exception)
+                                                val isTimeout = exception is kotlinx.coroutines.TimeoutCancellationException
+                                                errorMessage = if (isTimeout) {
+                                                    "خطا در اتصال به سرور. لطفاً دوباره تلاش کنید."
+                                                } else {
+                                                    "خطا در دریافت برنامه: ${exception.message}"
+                                                }
+                                                showErrorDialog = true
+                                            } else {
+                                                // Successfully checked, but no plan exists
+                                                Log.d("YouFit", "No plan found. Starting questionnaire automatically.")
+                                                // Check if profile exists to skip bio questions
+                                                val profileResult = FirestoreRepository.getUserProfile(currentUser!!.uid)
+                                                val profile = profileResult.getOrNull()
+                                                if (profile != null) {
+                                                    Log.d("YouFit", "Profile found, skipping to Onboarding")
+                                                    initialProfile = InitialProfile(
+                                                        name = profile.name,
+                                                        gender = profile.gender,
+                                                        age = profile.getAge(),
+                                                        height = profile.heightCm,
+                                                        country = profile.country.ifEmpty { "ایران" }
+                                                    )
+                                                    currentScreen = Screen.Onboarding
+                                                } else {
+                                                    Log.d("YouFit", "No profile found, starting from InitialProfile")
+                                                    currentScreen = Screen.InitialProfile
+                                                }
+                                            }
                                         }
-                                        // Do not redirect immediately. Let the dialog handle it.
+                                    } catch (e: Exception) {
+                                        Log.e("YouFit", "Unexpected error loading workout", e)
+                                        errorMessage = "خطا در بارگذاری: ${e.message}"
+                                        showErrorDialog = true
                                     }
                                 }
                             } else {
@@ -458,83 +483,36 @@ fun YouFitApp() {
             // Dialogs (Limit Reached & Promo Code)
             if (showLimitReachedDialog) {
         AlertDialog(
-            onDismissRequest = { showLimitReachedDialog = false },
+            onDismissRequest = {
+                showLimitReachedDialog = false
+                // If we have a plan, stay on WorkoutDisplay. Otherwise go to Profile to avoid reload loop
+                if (weeklyPlan == null) {
+                    currentScreen = Screen.Profile
+                }
+            },
             title = { Text("محدودیت زمانی", textAlign = TextAlign.Right) },
             text = {
                 Text(
-                    "کاربران رایگان هر 24 ساعت یک برنامه می‌توانند دریافت کنند.\nزمان باقی‌مانده: $hoursUntilNext ساعت",
+                    "کاربران رایگان هر 4 ساعت یک برنامه می‌توانند دریافت کنند.\nزمان باقی‌مانده: $hoursUntilNext ساعت",
                     textAlign = TextAlign.Right
                 )
             },
             confirmButton = {
                 Button(onClick = {
                     showLimitReachedDialog = false
-                    showPromoCodeDialog = true
-                }) { Text("کد تخفیف") }
+                    // If we have a plan, stay on WorkoutDisplay. Otherwise go to Profile to avoid reload loop
+                    if (weeklyPlan == null) {
+                        currentScreen = Screen.Profile
+                    }
+                }) { Text("باشه") }
             },
             dismissButton = {
-                TextButton(onClick = { showLimitReachedDialog = false }) { Text("بستن") }
+                // No dismiss button needed if confirm is "OK"
             }
         )
     }
 
-    if (showPromoCodeDialog) {
-        AlertDialog(
-            onDismissRequest = { showPromoCodeDialog = false },
-            title = { Text("کد تخفیف", textAlign = TextAlign.Right) },
-            text = {
-                Column {
-                    OutlinedTextField(
-                        value = promoCode,
-                        onValueChange = { promoCode = it.uppercase() },
-                        placeholder = { Text("کد را وارد کنید") }
-                    )
-                    if (promoCodeMessage.isNotEmpty()) {
-                        Text(promoCodeMessage, color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    Log.d("YouFit", "Attempting to redeem code: $promoCode")
-                    scope.launch {
-                        currentUser?.let { user ->
-                            val result = FirestoreRepository.redeemPromoCode(user.uid, promoCode)
-                            promoCodeMessage = result.getOrNull()?.message ?: "خطا"
-                            Log.d("YouFit", "Redeem result: ${result.getOrNull()}")
-                            if (result.getOrNull()?.success == true) {
-                                kotlinx.coroutines.delay(1000)
-                                showPromoCodeDialog = false
-                                
-                                // Fetch profile to skip InitialProfile screen if possible
-                                val profileResult = FirestoreRepository.getUserProfile(user.uid)
-                                val profile = profileResult.getOrNull()
-                                
-                                if (profile != null) {
-                                    initialProfile = InitialProfile(
-                                        name = profile.name,
-                                        gender = profile.gender,
-                                        age = profile.getAge(),
-                                        height = profile.heightCm,
-                                        country = profile.country.ifEmpty { "ایران" }
-                                    )
-                                    currentScreen = Screen.Onboarding
-                                } else {
-                                    currentScreen = Screen.InitialProfile
-                                }
-                            }
-                        } ?: run {
-                            Log.e("YouFit", "Cannot redeem code: User is null")
-                            promoCodeMessage = "لطفاً وارد حساب کاربری شوید"
-                        }
-                    }
-                }) { Text("تایید") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showPromoCodeDialog = false }) { Text("بستن") }
-            }
-        )
-    }
+
 
     if (showErrorDialog) {
         AlertDialog(

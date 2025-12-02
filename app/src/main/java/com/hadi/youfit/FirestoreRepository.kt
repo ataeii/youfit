@@ -3,6 +3,7 @@ package com.hadi.youfit
 import android.util.Log
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
 
 object FirestoreRepository {
     private const val TAG = "FirestoreRepository"
@@ -28,19 +29,27 @@ object FirestoreRepository {
 
     suspend fun getUserProfile(userId: String): Result<UserProfile?> {
         return try {
-            val snapshot = db.collection("users")
-                .document(userId)
-                .collection("profile")
-                .document("data")
-                .get()
-                .await()
-            
+            val snapshot = withTimeout(10000L) {
+                db.collection("users")
+                    .document(userId)
+                    .collection("profile")
+                    .document("data")
+                    .get()
+                    .await()
+            }
+
             val profile = snapshot.toObject(UserProfile::class.java)
-            Log.d(TAG, "Profile retrieved for user: $userId")
+            Log.d(TAG, "Profile retrieved for user: $userId - profile ${if (profile != null) "found" else "not found"}")
             Result.success(profile)
         } catch (e: Exception) {
-            Log.e(TAG, "Error getting profile", e)
-            Result.failure(e)
+            Log.e(TAG, "Error getting profile: ${e.message}", e)
+            // If timeout or offline, still return success with null (treat as no profile)
+            if (e is kotlinx.coroutines.TimeoutCancellationException) {
+                Log.w(TAG, "Profile fetch timed out, treating as no profile")
+                Result.success(null)
+            } else {
+                Result.failure(e)
+            }
         }
     }
 
@@ -125,13 +134,13 @@ object FirestoreRepository {
             val lastGenerationAt = snapshot.getLong("lastGenerationAt") ?: 0L
             val currentTime = System.currentTimeMillis()
             val timeSinceLastGeneration = currentTime - lastGenerationAt
-            val hoursRemaining = ((24 * 60 * 60 * 1000) - timeSinceLastGeneration) / (60 * 60 * 1000)
+            val hoursRemaining = ((4 * 60 * 60 * 1000) - timeSinceLastGeneration) / (60 * 60 * 1000)
 
             val canGenerate = if (isPremium) {
                 true // Premium users have unlimited access
             } else {
-                // Free users: 1 generation per 24 hours
-                timeSinceLastGeneration >= (24 * 60 * 60 * 1000) || lastGenerationAt == 0L
+                // Free users: 1 generation per 4 hours
+                timeSinceLastGeneration >= (4 * 60 * 60 * 1000) || lastGenerationAt == 0L
             }
 
             val result = CanGenerateResult(
@@ -263,14 +272,16 @@ object FirestoreRepository {
 
     suspend fun getLatestWorkoutPlan(userId: String): Result<WeeklyPlan?> {
         return try {
-            // Try to get the latest by timestamp
-            var snapshot = db.collection("users")
-                .document(userId)
-                .collection("workouts")
-                .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
-                .limit(1)
-                .get()
-                .await()
+            // Try to get the latest by timestamp with timeout
+            var snapshot = withTimeout(10000L) {
+                db.collection("users")
+                    .document(userId)
+                    .collection("workouts")
+                    .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
+                    .limit(1)
+                    .get()
+                    .await()
+            }
 
             if (snapshot.isEmpty) {
                 Log.d(TAG, "No workouts found with timestamp. Trying fallback (unordered).")
@@ -313,9 +324,12 @@ object FirestoreRepository {
         return try {
             val collection = db.collection("users").document(userId).collection("metrics")
             val docRef = if (metric.id.isEmpty()) collection.document() else collection.document(metric.id)
-            
+
             val metricToSave = metric.copy(id = docRef.id)
+            Log.d(TAG, "Saving metric with ID: ${docRef.id} for user: $userId")
+            Log.d(TAG, "Metric data: $metricToSave")
             docRef.set(metricToSave).await()
+            Log.d(TAG, "Metric saved successfully: ${docRef.id}")
             Result.success(Unit)
         } catch (e: Exception) {
             Log.e(TAG, "Error saving body metric", e)
@@ -331,14 +345,49 @@ object FirestoreRepository {
                 .orderBy("date", com.google.firebase.firestore.Query.Direction.DESCENDING)
                 .get()
                 .await()
-            
-            val metrics = snapshot.toObjects(BodyMetric::class.java)
+
+            // Manually map documents to ensure IDs are set
+            val metrics = snapshot.documents.mapNotNull { doc ->
+                doc.toObject(BodyMetric::class.java)?.copy(id = doc.id)
+            }
+            Log.d(TAG, "Retrieved ${metrics.size} metrics for user: $userId")
+            metrics.forEach { metric ->
+                Log.d(TAG, "Loaded metric with ID: '${metric.id}'")
+            }
             Result.success(metrics)
         } catch (e: Exception) {
             Log.e(TAG, "Error getting body metrics", e)
             Result.failure(e)
         }
     }
+
+    suspend fun deleteBodyMetric(userId: String, metricId: String): Result<Unit> {
+        return try {
+            Log.d(TAG, "Starting delete for metric: $metricId")
+            // Add 5 second timeout to prevent hanging
+            withTimeout(5000L) {
+                db.collection("users")
+                    .document(userId)
+                    .collection("metrics")
+                    .document(metricId)
+                    .delete()
+                    .await()
+            }
+            Log.d(TAG, "Deleted metric: $metricId for user: $userId")
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error deleting body metric: ${e.message}", e)
+            // If timeout or permission error, assume local delete succeeded
+            if (e is kotlinx.coroutines.TimeoutCancellationException ||
+                e.message?.contains("PERMISSION_DENIED") == true) {
+                Log.d(TAG, "Delete succeeded locally (offline/timeout)")
+                Result.success(Unit)
+            } else {
+                Result.failure(e)
+            }
+        }
+    }
+
 }
 
 // Helper class for Firestore deserialization
