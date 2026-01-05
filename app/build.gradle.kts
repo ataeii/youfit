@@ -15,8 +15,8 @@ android {
         applicationId = "com.hadi.youfit"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 3
+        versionName = "1.0.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -50,8 +50,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = false
+            isShrinkResources = false
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -95,6 +95,9 @@ dependencies {
 
     // Firestore for cloud data storage
     implementation("com.google.firebase:firebase-firestore-ktx")
+
+    // Cloud Functions
+    implementation("com.google.firebase:firebase-functions-ktx")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

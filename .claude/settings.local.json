@@ -53,7 +53,19 @@
       "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb logcat -d -t 30 -s YouFit:D ActivityManager:I)",
       "Bash(echo:*)",
       "Bash(./gradlew bundleRelease:*)",
-      "Bash(\"/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/jarsigner\" -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab)"
+      "Bash(\"/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/jarsigner\" -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab)",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb logcat -d -t 30 -s YouFit:D ActivityManager:I FirestoreRepository:D MetricsScreen:D)",
+      "Bash(/Users/hadiataei/Library/Android/sdk/platform-tools/adb logcat -d -t 100 -s YouFit:D FirestoreRepository:D MetricsScreen:D AndroidRuntime:E)",
+      "Bash(\"$JAVA_HOME/bin/jarsigner\" -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab)",
+      "Bash('/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/keytool' -list -v -keystore youfit-release.keystore -alias youfit-key -storepass '$(cat /tmp/pass.txt)')",
+      "Bash(\"/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/keytool\" -list -v -keystore youfit-release.keystore -alias youfit-key -storepass 'YourSecurePassword123!')",
+      "Bash(/Users/hadiataei/Library/Android/sdk/emulator/emulator:*)",
+      "Bash(git push)",
+      "Bash(git remote add:*)",
+      "Bash(git push:*)",
+      "Bash(ls:*)",
+      "Bash(sips:*)",
+      "Bash(cp:*)"
     ],
     "deny": [],
     "ask": []

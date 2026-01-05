@@ -69,6 +69,7 @@ sealed class Screen {
     object Onboarding : Screen()
     object LoginRecommendation : Screen()
     object Auth : Screen()
+    object PrivacyPolicy : Screen()
     object WorkoutDisplay : Screen()
     object Profile : Screen()
     object Feedback : Screen()
@@ -217,12 +218,33 @@ fun YouFitApp() {
         )
     }
 
+    // React to auth state changes for navigation
+    LaunchedEffect(currentUser) {
+        if (currentUser != null) {
+            if (currentScreen == Screen.Welcome || currentScreen == Screen.Auth) {
+                // Only auto-navigate if we're on a "starting" screen
+                // This prevents interrupting the onboarding-to-auth success flow
+                if (userStats == null) {
+                    currentScreen = Screen.WorkoutDisplay
+                }
+            }
+        } else {
+            // If user disappears (sign out), go back to Welcome
+            if (currentScreen != Screen.Welcome && currentScreen != Screen.InitialProfile) {
+                currentScreen = Screen.Welcome
+            }
+        }
+    }
+
     // Authentication state listener
     androidx.compose.runtime.DisposableEffect(Unit) {
         val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-            currentUser = firebaseAuth.currentUser
-            isAuthenticated = currentUser != null
-            Log.d("YouFit", "Auth state changed: ${if (isAuthenticated) "signed in as ${currentUser?.email}" else "signed out"}")
+            val newUser = firebaseAuth.currentUser
+            if (newUser?.uid != currentUser?.uid) {
+                currentUser = newUser
+                isAuthenticated = newUser != null
+                Log.d("YouFit", "Auth state changed: ${if (isAuthenticated) "signed in as ${newUser?.uid}" else "signed out"}")
+            }
         }
         auth.addAuthStateListener(authStateListener)
         onDispose {
@@ -307,15 +329,28 @@ fun YouFitApp() {
                     }
 
                     Screen.Auth -> {
-                        AuthScreen(onAuthSuccess = {
-                            // If we have userStats, it means we came from onboarding -> Save & Generate
-                            if (userStats != null) {
-                                generateWorkout(userStats!!, saveToFirestore = true)
-                            } else {
-                                // Otherwise just go to workout display (normal login)
-                                currentScreen = Screen.WorkoutDisplay
+                        AuthScreen(
+                            onAuthSuccess = {
+                                // If we have userStats, it means we came from onboarding -> Save & Generate
+                                if (userStats != null) {
+                                    generateWorkout(userStats!!, saveToFirestore = true)
+                                } else {
+                                    // Otherwise just go to workout display (normal login)
+                                    currentScreen = Screen.WorkoutDisplay
+                                }
+                            },
+                            onShowPrivacyPolicy = {
+                                currentScreen = Screen.PrivacyPolicy
                             }
-                        })
+                        )
+                    }
+
+                    Screen.PrivacyPolicy -> {
+                        PrivacyPolicyScreen(
+                            onBack = {
+                                currentScreen = Screen.Auth
+                            }
+                        )
                     }
 
                     Screen.WorkoutDisplay -> {

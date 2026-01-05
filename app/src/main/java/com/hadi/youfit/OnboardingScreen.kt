@@ -26,19 +26,19 @@ fun OnboardingScreen(
     var currentStep by remember { mutableStateOf(0) }
 
     // User data states (Fitness only)
-    var weight by remember { mutableStateOf("66-80") }
-    var primaryGoal by remember { mutableStateOf("افزایش عضله/قدرت") }
-    var daysPerWeek by remember { mutableStateOf("4") }
-    var sessionDuration by remember { mutableStateOf("45–60 دقیقه") }
-    var experience by remember { mutableStateOf("متوسط (قبلاً تمرین کرده‌ام)") }
-    var trainingDuration by remember { mutableStateOf("1 تا 2 سال") }
-    var selectedEquipment by remember { mutableStateOf(setOf("دمبل/کتل‌بل")) }
-    var location by remember { mutableStateOf("باشگاه محلی") }
+    var weight by remember { mutableStateOf("") }
+    var primaryGoal by remember { mutableStateOf("") }
+    var daysPerWeek by remember { mutableStateOf("") }
+    var sessionDuration by remember { mutableStateOf("") }
+    var experience by remember { mutableStateOf("") }
+    var trainingDuration by remember { mutableStateOf("") }
+    var selectedEquipment by remember { mutableStateOf(setOf<String>()) }
+    var location by remember { mutableStateOf("") }
     var injuries by remember { mutableStateOf("") }
-    var selectedFocusAreas by remember { mutableStateOf(setOf("سینه", "بازوها/شانه‌ها")) }
-    var timeOfDay by remember { mutableStateOf("عصر (بعد از کار)") }
-    var sleepHours by remember { mutableStateOf("7–8 ساعت") }
-    var exercisePreference by remember { mutableStateOf("بدنسازی/تمرین قدرتی") }
+    var selectedFocusAreas by remember { mutableStateOf(setOf<String>()) }
+    var timeOfDay by remember { mutableStateOf("") }
+    var sleepHours by remember { mutableStateOf("") }
+    var exercisePreference by remember { mutableStateOf("") }
     var additionalInfo by remember { mutableStateOf("") }
 
     val totalSteps = 14

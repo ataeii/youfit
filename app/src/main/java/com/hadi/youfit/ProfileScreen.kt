@@ -53,17 +53,21 @@ fun ProfileScreen(
                     name = loadedProfile.name
                     yearOfBirth = loadedProfile.yearOfBirth
                     gender = loadedProfile.gender
-                    weight = loadedProfile.weightKg.toString()
-                    height = loadedProfile.heightCm.toString()
+                    weight = if (loadedProfile.weightKg > 0) loadedProfile.weightKg.toString() else ""
+                    height = if (loadedProfile.heightCm > 0) loadedProfile.heightCm.toString() else ""
                 } else {
                     // Create default profile from auth
                     profile = UserProfile(
                         userId = userId,
                         name = currentUser.displayName ?: "",
                         email = currentUser.email ?: "",
-                        yearOfBirth = 1990
+                        yearOfBirth = 2000
                     )
                     name = profile!!.name
+                    yearOfBirth = profile!!.yearOfBirth
+                    gender = profile!!.gender
+                    weight = ""
+                    height = ""
                 }
             }
             result.onFailure {
@@ -359,36 +363,6 @@ fun ProfileScreen(
                             )
                         }
                     }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Telegram Channel Button
-                val context = androidx.compose.ui.platform.LocalContext.current
-                OutlinedButton(
-                    onClick = {
-                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/youfitapp"))
-                        context.startActivity(intent)
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = MaterialTheme.colorScheme.primary
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Send,
-                        contentDescription = "Telegram",
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "دریافت کد رایگان در تلگرام",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))

@@ -220,6 +220,29 @@ fun WeekOverviewScreen(
 
             item {
                 Spacer(modifier = Modifier.height(16.dp))
+                
+                // Share Button - Wide and prominent
+                Button(
+                    onClick = { shareWorkoutPlan(context, plan) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary
+                    )
+                ) {
+                    Icon(Icons.Default.Share, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        "اشتراک‌گذاری برنامه تمرینی",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                
+                Spacer(modifier = Modifier.height(12.dp))
+                
+                // Regenerate Button
                 OutlinedButton(
                     onClick = { showRegenerateDialog = true },
                     modifier = Modifier
