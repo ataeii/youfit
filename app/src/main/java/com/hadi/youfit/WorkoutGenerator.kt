@@ -16,9 +16,9 @@ import java.util.concurrent.TimeUnit
 
 object WorkoutGenerator {
     private val client = OkHttpClient.Builder()
-        .connectTimeout(60, TimeUnit.SECONDS)
-        .readTimeout(120, TimeUnit.SECONDS)
-        .writeTimeout(60, TimeUnit.SECONDS)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .writeTimeout(15, TimeUnit.SECONDS)
         .dns(object : Dns {
             override fun lookup(hostname: String): List<InetAddress> {
                 return try {
@@ -58,6 +58,7 @@ User Info:
 - Session duration: ${stats.sessionDuration}
 
 CRITICAL: Return ONLY valid JSON. NO explanations, NO greetings, NO extra text.
+CRITICAL: Use Aparat.com for video links whenever possible (e.g., https://www.aparat.com/search/training_name) to ensure accessibility in Iran.
 Return exactly this structure with 1 week, 1 day, 5 exercises in Persian:
 
 {"name":"برنامه تمرینی","description":"توضیحات برنامه","targetAudience":"مخاطب هدف","weeks":[{"weekNumber":1,"days":[{"dayNumber":1,"dayName":"روز ۱","workouts":[{"name":"نام حرکت","nameEn":"Exercise Name","description":"توضیح حرکت","videoUrl":"","sets":3,"reps":"10","restSeconds":60,"commonMistakes":["اشتباه ۱"],"injuryWarnings":["هشدار ۱"]}]}]}]}

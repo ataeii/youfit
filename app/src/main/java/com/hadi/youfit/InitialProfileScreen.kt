@@ -13,6 +13,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import com.hadi.youfit.R
 
 data class InitialProfile(
     val name: String,
@@ -40,244 +46,272 @@ fun InitialProfileScreen(
                   height.toDoubleOrNull() != null &&
                   country.isNotBlank()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp)
-            .verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
-        // Header
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Background Image
+        Image(
+            painter = painterResource(id = R.drawable.bg_welcome),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+
+        // Dark Overlay
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.7f))
+        )
+
         Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp)
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth()
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Spacer(modifier = Modifier.height(40.dp))
-            
-            Text(
-                text = "به یوفیت خوش آمدید!",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
+            // Header
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth()
-            )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            Text(
-                text = "برای شروع، لطفاً اطلاعات پایه خود را وارد کنید",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        Spacer(modifier = Modifier.height(40.dp))
-
-        // Form Fields
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
-            // Name
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("نام", textAlign = TextAlign.Right) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Right),
-                shape = RoundedCornerShape(8.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                    focusedLabelColor = MaterialTheme.colorScheme.primary,
-                    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            )
-
-            // Gender
-            Column(modifier = Modifier.fillMaxWidth()) {
+            ) {
+                Spacer(modifier = Modifier.height(40.dp))
+                
                 Text(
-                    text = "جنسیت",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Right,
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = "به یوفیت خوش آمدید!",
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf("مرد", "زن", "ترجیح می‌دهم نگویم").forEach { option ->
-                        FilterChip(
-                            selected = gender == option,
-                            onClick = { gender = option },
-                            label = { Text(option) },
-                            modifier = Modifier.weight(1f),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                            )
-                        )
-                    }
-                }
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                Text(
+                    text = "برای شروع، لطفاً اطلاعات پایه خود را وارد کنید",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.LightGray,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
-            // Age
-            OutlinedTextField(
-                value = age,
-                onValueChange = { if (it.all { char -> char.isDigit() }) age = it },
-                label = { Text("سن", textAlign = TextAlign.Right) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Right),
-                shape = RoundedCornerShape(8.dp),
-                suffix = { Text("سال") },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                    focusedLabelColor = MaterialTheme.colorScheme.primary,
-                    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            )
+            Spacer(modifier = Modifier.height(40.dp))
 
-            // Height
-            OutlinedTextField(
-                value = height,
-                onValueChange = { 
-                    if (it.isEmpty() || it.matches(Regex("^\\d*\\.?\\d*$"))) {
-                        height = it
-                    }
-                },
-                label = { Text("قد", textAlign = TextAlign.Right) },
+            // Form Fields
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Right),
-                shape = RoundedCornerShape(8.dp),
-                suffix = { Text("سانتی‌متر") },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                    focusedLabelColor = MaterialTheme.colorScheme.primary,
-                    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            )
-
-            // Country Dropdown
-            var expanded by remember { mutableStateOf(false) }
-            val countries = listOf(
-                "ایران", "افغانستان", "آذربایجان", "ترکیه", "عراق",
-                "آلمان", "انگلستان", "فرانسه", "ایتالیا", "اسپانیا",
-                "کانادا", "آمریکا", "استرالیا", "امارات", "قطر",
-                "عربستان", "کویت", "بحرین", "عمان", "سوئد",
-                "نروژ", "دانمارک", "هلند", "بلژیک", "سوئیس",
-                "اتریش", "ژاپن", "چین", "کره جنوبی", "سایر"
-            )
-            
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = "کشور",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Right,
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                // Name
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("نام", textAlign = TextAlign.Right) },
                     modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                ExposedDropdownMenuBox(
-                    expanded = expanded,
-                    onExpandedChange = { expanded = !expanded },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    OutlinedTextField(
-                        value = country,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("انتخاب کنید", textAlign = TextAlign.Right) },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .menuAnchor(),
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Right),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                            focusedLabelColor = MaterialTheme.colorScheme.primary,
-                            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Right, color = Color.White),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = Color.Gray,
+                        focusedLabelColor = MaterialTheme.colorScheme.primary,
+                        unfocusedLabelColor = Color.LightGray
                     )
-                    
-                    ExposedDropdownMenu(
-                        expanded = expanded,
-                        onDismissRequest = { expanded = false },
-                        modifier = Modifier.fillMaxWidth()
+                )
+
+                // Gender
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "جنسیت",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Right,
+                        modifier = Modifier.fillMaxWidth(),
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        countries.forEach { countryOption ->
-                            DropdownMenuItem(
-                                text = { 
-                                    Text(
-                                        text = countryOption,
-                                        textAlign = TextAlign.Right,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) 
-                                },
-                                onClick = {
-                                    country = countryOption
-                                    expanded = false
-                                },
-                                modifier = Modifier.fillMaxWidth()
+                        listOf("مرد", "زن").forEach { option ->
+                            FilterChip(
+                                selected = gender == option,
+                                onClick = { gender = option },
+                                label = { Text(option) },
+                                modifier = Modifier.weight(1f),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                    selectedLabelColor = Color.White,
+                                    labelColor = Color.Gray
+                                )
                             )
                         }
                     }
                 }
-            }
-        }
 
-        Spacer(modifier = Modifier.height(40.dp))
-
-        // Continue Button
-        Button(
-            onClick = {
-                val profile = InitialProfile(
-                    name = name,
-                    gender = gender,
-                    age = age.toInt(),
-                    height = height.toDouble(),
-                    country = country
+                // Age
+                OutlinedTextField(
+                    value = age,
+                    onValueChange = { if (it.all { char -> char.isDigit() }) age = it },
+                    label = { Text("سن", textAlign = TextAlign.Right) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Right, color = Color.White),
+                    shape = RoundedCornerShape(8.dp),
+                    suffix = { Text("سال", color = Color.LightGray) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = Color.Gray,
+                        focusedLabelColor = MaterialTheme.colorScheme.primary,
+                        unfocusedLabelColor = Color.LightGray
+                    )
                 )
-                onContinue(profile)
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            enabled = isValid,
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Text(
-                text = "ادامه",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-        }
 
-        if (onBack != null) {
-            TextButton(
-                onClick = onBack,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("ورود به حساب", color = MaterialTheme.colorScheme.secondary)
+                // Height
+                OutlinedTextField(
+                    value = height,
+                    onValueChange = { 
+                        if (it.isEmpty() || it.matches(Regex("^\\d*\\.?\\d*$"))) {
+                            height = it
+                        }
+                    },
+                    label = { Text("قد", textAlign = TextAlign.Right) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Right, color = Color.White),
+                    shape = RoundedCornerShape(8.dp),
+                    suffix = { Text("سانتی‌متر", color = Color.LightGray) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = Color.Gray,
+                        focusedLabelColor = MaterialTheme.colorScheme.primary,
+                        unfocusedLabelColor = Color.LightGray
+                    )
+                )
+
+                // Country Dropdown
+                var expanded by remember { mutableStateOf(false) }
+                val countries = listOf(
+                    "ایران", "افغانستان", "آذربایجان", "ترکیه", "عراق",
+                    "آلمان", "انگلستان", "فرانسه", "ایتالیا", "اسپانیا",
+                    "کانادا", "آمریکا", "استرالیا", "امارات", "قطر",
+                    "عربستان", "کویت", "بحرین", "عمان", "سوئد",
+                    "نروژ", "دانمارک", "هلند", "بلژیک", "سوئیس",
+                    "اتریش", "ژاپن", "چین", "کره جنوبی", "سایر"
+                )
+                
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "کشور",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Right,
+                        modifier = Modifier.fillMaxWidth(),
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    
+                    ExposedDropdownMenuBox(
+                        expanded = expanded,
+                        onExpandedChange = { expanded = !expanded },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        OutlinedTextField(
+                            value = country,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("انتخاب کنید", textAlign = TextAlign.Right) },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .menuAnchor(),
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Right, color = Color.White),
+                            shape = RoundedCornerShape(8.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = Color.Gray,
+                                focusedLabelColor = MaterialTheme.colorScheme.primary,
+                                unfocusedLabelColor = Color.LightGray
+                            )
+                        )
+                        
+                        ExposedDropdownMenu(
+                            expanded = expanded,
+                            onDismissRequest = { expanded = false },
+                            modifier = Modifier.fillMaxWidth().background(Color.DarkGray)
+                        ) {
+                            countries.forEach { countryOption ->
+                                DropdownMenuItem(
+                                    text = { 
+                                        Text(
+                                            text = countryOption,
+                                            textAlign = TextAlign.Right,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            color = Color.White
+                                        ) 
+                                    },
+                                    onClick = {
+                                        country = countryOption
+                                        expanded = false
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
+                }
             }
-        }
 
-        Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(40.dp))
+
+            // Continue Button
+            Button(
+                onClick = {
+                    val profile = InitialProfile(
+                        name = name,
+                        gender = gender,
+                        age = age.toInt(),
+                        height = height.toDouble(),
+                        country = country
+                    )
+                    onContinue(profile)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                enabled = isValid,
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Text(
+                    text = "ادامه",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            if (onBack != null) {
+                TextButton(
+                    onClick = onBack,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("ورود به حساب", color = Color.LightGray)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+        }
     }
 }
