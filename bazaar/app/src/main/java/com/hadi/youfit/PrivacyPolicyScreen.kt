@@ -305,7 +305,7 @@ fun PrivacyPolicyScreen(
                     Text(
                         text = "ایمیل: ataeii@gmail.com\n" +
                                 "توسعه‌دهنده: هادی عطایی\n" +
-                                "مکان: Silver Spring, MD, USA",
+                                "مکان: Tehran, Iran",
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Right,
                         modifier = Modifier.fillMaxWidth()
