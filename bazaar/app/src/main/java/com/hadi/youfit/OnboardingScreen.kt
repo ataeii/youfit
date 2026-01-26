@@ -29,12 +29,21 @@ import com.hadi.youfit.R
 fun OnboardingScreen(
     initialProfile: InitialProfile,
     existingProfile: UserProfile? = null,
+    initialStats: UserStats? = null,
     onComplete: (UserStats) -> Unit
 ) {
     var currentStep by remember { mutableStateOf(0) }
 
     // Helper to map weight back to range
-    val initialWeight = existingProfile?.let { prof ->
+    val initialWeight = initialStats?.let { stats ->
+        when {
+            stats.weightKg < 50 -> "<50"
+            stats.weightKg <= 65 -> "50-65"
+            stats.weightKg <= 80 -> "66-80"
+            stats.weightKg <= 95 -> "81-95"
+            else -> "96+"
+        }
+    } ?: existingProfile?.let { prof ->
         when {
             prof.weightKg < 50 -> "<50"
             prof.weightKg <= 65 -> "50-65"
@@ -46,26 +55,26 @@ fun OnboardingScreen(
 
     // User data states (Fitness only)
     var weight by remember { mutableStateOf(initialWeight) }
-    var primaryGoal by remember { mutableStateOf(existingProfile?.primaryGoal ?: "") }
-    var daysPerWeek by remember { mutableStateOf(existingProfile?.daysPerWeek?.toString() ?: "") }
-    var sessionDuration by remember { mutableStateOf(existingProfile?.sessionDuration ?: "") }
-    var experience by remember { mutableStateOf(existingProfile?.experience ?: "") }
-    var trainingDuration by remember { mutableStateOf(existingProfile?.trainingDuration ?: "") }
-    var selectedEquipment by remember { mutableStateOf(existingProfile?.equipment?.toSet() ?: setOf<String>()) }
-    var location by remember { mutableStateOf(existingProfile?.location ?: "") }
-    var injuries by remember { mutableStateOf(existingProfile?.injuries ?: "") }
-    var selectedFocusAreas by remember { mutableStateOf(existingProfile?.focusAreas?.toSet() ?: setOf<String>()) }
-    var timeOfDay by remember { mutableStateOf(existingProfile?.timeOfDay ?: "") }
-    var sleepHours by remember { mutableStateOf(existingProfile?.sleepHours ?: "") }
-    var exercisePreference by remember { mutableStateOf(existingProfile?.exercisePreference ?: "") }
-    var additionalInfo by remember { mutableStateOf(existingProfile?.additionalInfo ?: "") }
+    var primaryGoal by remember { mutableStateOf(initialStats?.primaryGoal ?: existingProfile?.primaryGoal ?: "") }
+    var daysPerWeek by remember { mutableStateOf(initialStats?.daysPerWeek?.toString() ?: existingProfile?.daysPerWeek?.toString() ?: "") }
+    var sessionDuration by remember { mutableStateOf(initialStats?.sessionDuration ?: existingProfile?.sessionDuration ?: "") }
+    var experience by remember { mutableStateOf(initialStats?.experience ?: existingProfile?.experience ?: "") }
+    var trainingDuration by remember { mutableStateOf(initialStats?.trainingDuration ?: existingProfile?.trainingDuration ?: "") }
+    var selectedEquipment by remember { mutableStateOf(initialStats?.equipment?.toSet() ?: existingProfile?.equipment?.toSet() ?: setOf<String>()) }
+    var location by remember { mutableStateOf(initialStats?.location ?: existingProfile?.location ?: "") }
+    var injuries by remember { mutableStateOf(initialStats?.injuries ?: existingProfile?.injuries ?: "") }
+    var selectedFocusAreas by remember { mutableStateOf(initialStats?.focusAreas?.toSet() ?: existingProfile?.focusAreas?.toSet() ?: setOf<String>()) }
+    var timeOfDay by remember { mutableStateOf(initialStats?.timeOfDay ?: existingProfile?.timeOfDay ?: "") }
+    var sleepHours by remember { mutableStateOf(initialStats?.sleepHours ?: existingProfile?.sleepHours ?: "") }
+    var exercisePreference by remember { mutableStateOf(initialStats?.exercisePreference ?: existingProfile?.exercisePreference ?: "") }
+    var additionalInfo by remember { mutableStateOf(initialStats?.additionalInfo ?: existingProfile?.additionalInfo ?: "") }
 
     val totalSteps = 14
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Background Image
         Image(
-            painter = androidx.compose.ui.res.painterResource(id = R.drawable.bg_onboarding),
+            painter = painterResource(id = R.drawable.bg_onboarding),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
@@ -94,7 +103,7 @@ fun OnboardingScreen(
                     text = "مرحله ${currentStep + 1} از $totalSteps",
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                    fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 LinearProgressIndicator(
@@ -193,7 +202,7 @@ fun OnboardingScreen(
                     Text(
                         if (currentStep < totalSteps - 1) "بعدی" else "پایان",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
@@ -210,7 +219,7 @@ fun OnboardingScreen(
                         Text(
                             "قبلی",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -657,7 +666,7 @@ fun QuestionLayout(
         Text(
             text = title,
             style = MaterialTheme.typography.headlineLarge,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Right,
             modifier = Modifier.fillMaxWidth()
         )

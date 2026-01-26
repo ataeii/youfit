@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    id("com.google.gms.google-services")
 }
 
 android {
@@ -15,8 +14,8 @@ android {
         applicationId = "com.hadi.youfit"
         minSdk = 24
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 7
+        versionName = "1.0.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -84,20 +83,10 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.okhttp)
 
-    // Firebase BOM (Bill of Materials) - manages all Firebase versions
-    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
-
-    // Firebase Authentication
-    implementation("com.google.firebase:firebase-auth-ktx")
-
-    // Google Sign-In
-    implementation("com.google.android.gms:play-services-auth:21.2.0")
-
-    // Firestore for cloud data storage
-    implementation("com.google.firebase:firebase-firestore-ktx")
-
-    // Cloud Functions
-    implementation("com.google.firebase:firebase-functions-ktx")
+    // Retrofit for network requests (Direct SMS.ir)
+    implementation("com.squareup.retrofit2:retrofit:2.9.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.9.0")
+    implementation("com.google.code.gson:gson:2.10.1")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

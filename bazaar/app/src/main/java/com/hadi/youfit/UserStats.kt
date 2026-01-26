@@ -1,8 +1,5 @@
 package com.hadi.youfit
 
-import com.google.firebase.firestore.IgnoreExtraProperties
-
-@IgnoreExtraProperties
 data class UserStats(
     val name: String = "",
     val gender: String = "",

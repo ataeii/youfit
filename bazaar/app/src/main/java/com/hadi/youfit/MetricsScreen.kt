@@ -1,5 +1,12 @@
 package com.hadi.youfit
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import com.hadi.youfit.R
+
 import android.util.Log
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,11 +23,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
@@ -30,8 +37,8 @@ import java.util.*
 fun MetricsScreen(
     onBackClick: () -> Unit
 ) {
-    val auth = FirebaseAuth.getInstance()
-    val currentUser = auth.currentUser
+    val context = LocalContext.current
+    val sessionManager = remember { SessionManager(context) }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -41,15 +48,12 @@ fun MetricsScreen(
     var metricToDelete by remember { mutableStateOf<BodyMetric?>(null) }
     var isDeleting by remember { mutableStateOf(false) }
 
-    // Load metrics
-    LaunchedEffect(currentUser?.uid) {
-        currentUser?.uid?.let { userId ->
-            isLoading = true
-            val result = FirestoreRepository.getBodyMetrics(userId)
-            metrics = result.getOrNull() ?: emptyList()
-            isLoading = false
-            Log.d("MetricsScreen", "Loaded ${metrics.size} metrics")
-        }
+    // Load metrics from SessionManager
+    LaunchedEffect(Unit) {
+        isLoading = true
+        metrics = sessionManager.getBodyMetrics()
+        isLoading = false
+        Log.d("MetricsScreen", "Loaded ${metrics.size} metrics locally")
     }
 
     Scaffold(
@@ -81,6 +85,21 @@ fun MetricsScreen(
         }
     ) { paddingValues ->
         Box(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
+            // Background Image
+            Image(
+                painter = painterResource(id = R.drawable.bg_profile),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+
+            // Dark Overlay
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.8f))
+            )
+
             if (isLoading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
             } else if (metrics.isEmpty()) {
@@ -91,13 +110,13 @@ fun MetricsScreen(
                     Text(
                         text = "هنوز هیچ رکوردی ثبت نشده است",
                         style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = Color.LightGray
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "برای شروع دکمه + را بزنید",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = Color.Gray
                     )
                 }
             } else {
@@ -144,24 +163,12 @@ fun MetricsScreen(
                 if (!isDeleting) {
                     Button(
                         onClick = {
-                            Log.d("MetricsScreen", "Delete button clicked for metric ID: '${metric.id}'")
                             isDeleting = true
                             scope.launch {
                                 try {
-                                    currentUser?.uid?.let { userId ->
-                                        Log.d("MetricsScreen", "Attempting to delete metric ID: '${metric.id}' for user: $userId")
-                                        val result = FirestoreRepository.deleteBodyMetric(userId, metric.id)
-                                        if (result.isSuccess) {
-                                            Log.d("MetricsScreen", "Delete successful, reloading metrics")
-                                            // Reload metrics
-                                            val updatedList = FirestoreRepository.getBodyMetrics(userId).getOrNull() ?: emptyList()
-                                            metrics = updatedList
-                                            snackbarHostState.showSnackbar("رکورد با موفقیت حذف شد")
-                                        } else {
-                                            Log.e("MetricsScreen", "Delete failed: ${result.exceptionOrNull()?.message}")
-                                            snackbarHostState.showSnackbar("خطا در حذف رکورد: ${result.exceptionOrNull()?.message}")
-                                        }
-                                    }
+                                    sessionManager.deleteBodyMetric(metric.id)
+                                    metrics = sessionManager.getBodyMetrics()
+                                    snackbarHostState.showSnackbar("رکورد با موفقیت حذف شد")
                                 } finally {
                                     isDeleting = false
                                     metricToDelete = null
@@ -191,21 +198,10 @@ fun MetricsScreen(
             onDismiss = { showAddDialog = false },
             onSave = { newMetric ->
                 scope.launch {
-                    currentUser?.uid?.let { userId ->
-                        Log.d("MetricsScreen", "Saving metric: $newMetric")
-                        val result = FirestoreRepository.saveBodyMetric(userId, newMetric)
-                        if (result.isSuccess) {
-                            Log.d("MetricsScreen", "Metric saved successfully")
-                            // Reload list
-                            val updatedList = FirestoreRepository.getBodyMetrics(userId).getOrNull() ?: emptyList()
-                            metrics = updatedList
-                            showAddDialog = false
-                            snackbarHostState.showSnackbar("رکورد با موفقیت ذخیره شد")
-                        } else {
-                            Log.e("MetricsScreen", "Error saving metric", result.exceptionOrNull())
-                            snackbarHostState.showSnackbar("خطا در ذخیره رکورد: ${result.exceptionOrNull()?.message}")
-                        }
-                    }
+                    sessionManager.saveBodyMetric(newMetric)
+                    metrics = sessionManager.getBodyMetrics()
+                    showAddDialog = false
+                    snackbarHostState.showSnackbar("رکورد با موفقیت ذخیره شد")
                 }
             }
         )
@@ -255,12 +251,17 @@ fun MetricItem(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                MetricValue("وزن", "${metric.weight} kg")
+                if (metric.weight != null) {
+                    MetricValue("وزن", "${metric.weight} kg")
+                }
                 if (metric.bodyFatPercentage != null) {
                     MetricValue("چربی", "${metric.bodyFatPercentage}%")
                 }
                 if (metric.muscleMass != null) {
                     MetricValue("عضله", "${metric.muscleMass} kg")
+                }
+                if (metric.waterPercentage != null) {
+                    MetricValue("آب", "${metric.waterPercentage}%")
                 }
             }
         }
@@ -400,22 +401,19 @@ fun AddMetricDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val w = weight.toDoubleOrNull()
-                    if (w != null) {
-                        onSave(
-                            BodyMetric(
-                                date = selectedDate,
-                                weight = w,
-                                bodyFatPercentage = fat.toDoubleOrNull(),
-                                muscleMass = muscle.toDoubleOrNull(),
-                                waterPercentage = water.toDoubleOrNull(),
-                                visceralFat = visceral.toDoubleOrNull(),
-                                boneMass = bone.toDoubleOrNull()
-                            )
+                    onSave(
+                        BodyMetric(
+                            date = selectedDate,
+                            weight = weight.toDoubleOrNull(),
+                            bodyFatPercentage = fat.toDoubleOrNull(),
+                            muscleMass = muscle.toDoubleOrNull(),
+                            waterPercentage = water.toDoubleOrNull(),
+                            visceralFat = visceral.toDoubleOrNull(),
+                            boneMass = bone.toDoubleOrNull()
                         )
-                    }
+                    )
                 },
-                enabled = weight.isNotBlank()
+                enabled = true
             ) {
                 Text("ذخیره")
             }

@@ -1,5 +1,12 @@
 package com.hadi.youfit
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import com.hadi.youfit.R
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
@@ -40,34 +47,52 @@ fun WeeklyPlanDisplayScreen(
     val context = LocalContext.current
     var selectedDay by remember { mutableStateOf<Pair<Week, Day>?>(null) }
 
-    if (selectedDay != null) {
-        // Full-screen day view
-        DayDetailScreen(
-            week = selectedDay!!.first,
-            day = selectedDay!!.second,
-            allDays = selectedDay!!.first.days,
-            onBackToWeek = { selectedDay = null },
-            onDayChange = { newDay -> 
-                selectedDay = Pair(selectedDay!!.first, newDay)
-            },
-            onVideoClick = { url ->
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                context.startActivity(intent)
-            }
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Background Image
+        Image(
+            painter = painterResource(id = R.drawable.bg_workout),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
         )
-    } else {
-        // Week overview
-        WeekOverviewScreen(
-            plan = plan,
-            onDayClick = { week, day ->
-                selectedDay = Pair(week, day)
-            },
-            onNewWorkoutClick = onNewWorkoutClick,
-            onRegenerateClick = onRegenerateClick,
-            onProfileClick = onProfileClick,
-            onMetricsClick = onMetricsClick,
-            onFeedbackClick = onFeedbackClick
+
+        // Dark Overlay
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.8f))
         )
+
+        if (selectedDay != null) {
+            // Full-screen day view
+            DayDetailScreen(
+                plan = plan,
+                week = selectedDay!!.first,
+                day = selectedDay!!.second,
+                allDays = selectedDay!!.first.days,
+                onBackToWeek = { selectedDay = null },
+                onDayChange = { newDay -> 
+                    selectedDay = Pair(selectedDay!!.first, newDay)
+                },
+                onVideoClick = { url ->
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    context.startActivity(intent)
+                }
+            )
+        } else {
+            // Week overview
+            WeekOverviewScreen(
+                plan = plan,
+                onDayClick = { week, day ->
+                    selectedDay = Pair(week, day)
+                },
+                onNewWorkoutClick = onNewWorkoutClick,
+                onRegenerateClick = onRegenerateClick,
+                onProfileClick = onProfileClick,
+                onMetricsClick = onMetricsClick,
+                onFeedbackClick = onFeedbackClick
+            )
+        }
     }
 }
 
@@ -213,6 +238,7 @@ fun WeekOverviewScreen(
         ) {
             items(plan.weeks) { week ->
                 WeekCard(
+                    plan = plan,
                     week = week,
                     onDayClick = { day -> onDayClick(week, day) }
                 )
@@ -353,7 +379,11 @@ fun WeekOverviewScreen(
 }
 
 @Composable
-fun WeekCard(week: Week, onDayClick: (Day) -> Unit) {
+fun WeekCard(plan: WeeklyPlan, week: Week, onDayClick: (Day) -> Unit) {
+    val context = LocalContext.current
+    val sessionManager = remember { SessionManager(context) }
+    val weekIndex = plan.weeks.indexOf(week)
+
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -363,7 +393,7 @@ fun WeekCard(week: Week, onDayClick: (Day) -> Unit) {
         )
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            // Week header - changed from "هفته ${week.weekNumber}" to "برنامه هفته؛"
+            // Week header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
@@ -387,13 +417,15 @@ fun WeekCard(week: Week, onDayClick: (Day) -> Unit) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Days list - now clickable cards instead of expandable
+            // Days list
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                week.days.forEach { day ->
+                week.days.forEachIndexed { dayIndex, day ->
+                    val isCompleted = sessionManager.isDayCompleted(weekIndex, dayIndex)
                     DayPreviewCard(
                         day = day,
+                        isCompleted = isCompleted,
                         onClick = { onDayClick(day) }
                     )
                 }
@@ -403,15 +435,15 @@ fun WeekCard(week: Week, onDayClick: (Day) -> Unit) {
 }
 
 @Composable
-fun DayPreviewCard(day: Day, onClick: () -> Unit) {
+fun DayPreviewCard(day: Day, isCompleted: Boolean, onClick: () -> Unit) {
     OutlinedCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, if (isCompleted) Color(0xFF4CAF50) else MaterialTheme.colorScheme.outlineVariant),
         shape = RoundedCornerShape(10.dp),
         colors = CardDefaults.outlinedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = if (isCompleted) Color(0xFFE8F5E9).copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant
         )
     ) {
         Row(
@@ -425,37 +457,45 @@ fun DayPreviewCard(day: Day, onClick: () -> Unit) {
             // Arrow icon (on left for RTL)
             Icon(
                 imageVector = Icons.Default.KeyboardArrowLeft,
-                contentDescription = "مشاهده جزئیات",
-                modifier = Modifier.size(24.dp),
-                tint = MaterialTheme.colorScheme.primary
+                contentDescription = null,
+                tint = if (isCompleted) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            // Day info (on right for RTL)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.End
             ) {
-                // Day info
-                Column(
-                    horizontalAlignment = Alignment.End
-                ) {
+                Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = day.dayName,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Right
+                        fontWeight = FontWeight.Bold,
+                        color = if (isCompleted) Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "${day.workouts.size}\u200F تمرین",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Right
+                        text = "${day.workouts.size} تمرین",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isCompleted) Color(0xFF4CAF50).copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                
+                if (isCompleted) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = "تکمیل شده",
+                        tint = Color(0xFF4CAF50),
+                        modifier = Modifier.size(20.dp)
                     )
                 }
 
-                // Day icon (on right for RTL)
+                Spacer(modifier = Modifier.width(12.dp))
+
+                // Day number icon
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.primary,
+                    color = if (isCompleted) Color(0xFF4CAF50) else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(40.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -474,6 +514,7 @@ fun DayPreviewCard(day: Day, onClick: () -> Unit) {
 
 @Composable
 fun DayDetailScreen(
+    plan: WeeklyPlan,
     week: Week,
     day: Day,
     allDays: List<Day>,
@@ -484,6 +525,7 @@ fun DayDetailScreen(
     val currentDayIndex = allDays.indexOf(day)
     val hasPrevious = currentDayIndex > 0
     val hasNext = currentDayIndex < allDays.size - 1
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     Column(
         modifier = Modifier
@@ -588,6 +630,9 @@ fun DayDetailScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         // Workouts list
+        val sessionManager = remember { SessionManager(context) }
+        val weekIndex = plan.weeks.indexOf(week)
+
         LazyColumn(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -597,8 +642,52 @@ fun DayDetailScreen(
                 WarmUpSection()
             }
 
-            items(day.workouts) { workout ->
-                WorkoutItem(exercise = workout, onVideoClick = onVideoClick)
+            items(day.workouts.size) { index ->
+                val workout = day.workouts[index]
+                var isCompleted by remember(day, index) { 
+                    mutableStateOf(sessionManager.isExerciseCompleted(weekIndex, currentDayIndex, index))
+                }
+
+                WorkoutItem(
+                    exercise = workout,
+                    isCompleted = isCompleted,
+                    onCheckedChange = { completed ->
+                        isCompleted = completed
+                        sessionManager.setExerciseCompleted(weekIndex, currentDayIndex, index, completed)
+                    },
+                    onVideoClick = onVideoClick
+                )
+            }
+
+            // Day completion button
+            item {
+                var isDayCompleted by remember(day) {
+                    mutableStateOf(sessionManager.isDayCompleted(weekIndex, currentDayIndex))
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = {
+                        val newState = !isDayCompleted
+                        isDayCompleted = newState
+                        sessionManager.setDayCompleted(weekIndex, currentDayIndex, newState)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isDayCompleted) Color(0xFF4CAF50) else MaterialTheme.colorScheme.primary
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isDayCompleted) Icons.Default.CheckCircle else Icons.Default.Check,
+                        contentDescription = null
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (isDayCompleted) "روز تکمیل شده است" else "علامت‌گذاری روز به عنوان تمام شده",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
 
@@ -661,9 +750,13 @@ fun DayDetailScreen(
 }
 
 @Composable
-fun WorkoutItem(exercise: Exercise, onVideoClick: (String) -> Unit) {
+fun WorkoutItem(
+    exercise: Exercise,
+    isCompleted: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    onVideoClick: (String) -> Unit
+) {
     var isExpanded by remember { mutableStateOf(false) }
-    var isCompleted by remember { mutableStateOf(false) }
 
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
@@ -688,7 +781,7 @@ fun WorkoutItem(exercise: Exercise, onVideoClick: (String) -> Unit) {
                 // Checkbox for completion
                 Checkbox(
                     checked = isCompleted,
-                    onCheckedChange = { isCompleted = it },
+                    onCheckedChange = onCheckedChange,
                     modifier = Modifier.padding(end = 8.dp)
                 )
 

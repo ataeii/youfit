@@ -32,13 +32,14 @@ data class InitialProfile(
 @Composable
 fun InitialProfileScreen(
     onContinue: (InitialProfile) -> Unit,
-    onBack: (() -> Unit)? = null
+    onBack: (() -> Unit)? = null,
+    initialValues: InitialProfile? = null
 ) {
-    var name by remember { mutableStateOf("") }
-    var gender by remember { mutableStateOf("") }
-    var age by remember { mutableStateOf("") }
-    var height by remember { mutableStateOf("") }
-    var country by remember { mutableStateOf("ایران") }
+    var name by remember { mutableStateOf(initialValues?.name ?: "") }
+    var gender by remember { mutableStateOf(initialValues?.gender ?: "") }
+    var age by remember { mutableStateOf(initialValues?.age?.toString() ?: "") }
+    var height by remember { mutableStateOf(initialValues?.height?.toString() ?: "") }
+    var country by remember { mutableStateOf(initialValues?.country ?: "ایران") }
 
     val isValid = name.isNotBlank() && 
                   gender.isNotBlank() && 

@@ -1,5 +1,14 @@
 package com.hadi.youfit
 
+import androidx.compose.foundation.BorderStroke
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import com.hadi.youfit.R
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
@@ -22,13 +31,29 @@ fun LoginRecommendationScreen(
 ) {
     val context = LocalContext.current
     
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Background Image
+        Image(
+            painter = painterResource(id = R.drawable.bg_welcome),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+
+        // Dark Overlay
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.7f))
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
         Spacer(modifier = Modifier.height(40.dp))
 
         // Header
@@ -50,7 +75,8 @@ fun LoginRecommendationScreen(
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                color = Color.White
             )
             
             Spacer(modifier = Modifier.height(16.dp))
@@ -58,7 +84,7 @@ fun LoginRecommendationScreen(
             Text(
                 text = "برای ذخیره برنامه تمرینی خود وارد شوید",
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = Color.LightGray,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -126,7 +152,7 @@ fun LoginRecommendationScreen(
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = MaterialTheme.colorScheme.primary
                 ),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
             ) {
                 Text(
                     text = "📱",
@@ -149,13 +175,15 @@ fun LoginRecommendationScreen(
             ) {
                 Text(
                     text = "رد کردن (بدون ذخیره)",
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.LightGray
                 )
             }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
     }
+}
 }
 
 @Composable
@@ -169,7 +197,8 @@ fun BenefitItem(icon: androidx.compose.ui.graphics.vector.ImageVector, text: Str
             text = text,
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Right,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            color = Color.White
         )
         Spacer(modifier = Modifier.width(12.dp))
         Icon(

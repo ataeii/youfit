@@ -2,11 +2,13 @@ package com.hadi.youfit
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 
 class SessionManager(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("YouFitSession", Context.MODE_PRIVATE)
 
     companion object {
+        private const val KEY_IS_LOGGED_IN = "is_logged_in"
         private const val KEY_USER_ID = "user_id"
         private const val KEY_NAME = "name"
         private const val KEY_EMAIL = "email"
@@ -19,6 +21,10 @@ class SessionManager(context: Context) {
         private const val KEY_UPDATED_AT = "updated_at"
         private const val KEY_PHONE_NUMBER = "phone_number"
         private const val KEY_WORKOUT_PLAN = "workout_plan_json"
+        private const val KEY_METRICS_LIST = "metrics_list_json"
+        
+        // Questionnaire choices
+        private const val KEY_USER_STATS = "user_stats_json"
     }
 
     fun saveProfile(profile: UserProfile) {
@@ -34,12 +40,6 @@ class SessionManager(context: Context) {
             putLong(KEY_CREATED_AT, profile.createdAt)
             putLong(KEY_UPDATED_AT, profile.updatedAt)
             apply()
-        }
-        
-        // Also ensure phone number is saved if available from Auth
-        val currentUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
-        if (currentUser?.phoneNumber != null) {
-            prefs.edit().putString(KEY_PHONE_NUMBER, currentUser.phoneNumber).apply()
         }
     }
 
@@ -60,21 +60,133 @@ class SessionManager(context: Context) {
         )
     }
 
+    fun isLoggedIn(): Boolean {
+        return prefs.getBoolean(KEY_IS_LOGGED_IN, false)
+    }
+
+    fun createLocalSession(phoneNumber: String) {
+        val userId = prefs.getString(KEY_USER_ID, null) ?: java.util.UUID.randomUUID().toString()
+        val currentTime = System.currentTimeMillis()
+        
+        prefs.edit().apply {
+            putBoolean(KEY_IS_LOGGED_IN, true)
+            putString(KEY_USER_ID, userId)
+            putString(KEY_PHONE_NUMBER, phoneNumber)
+            if (!prefs.contains(KEY_CREATED_AT)) {
+                putLong(KEY_CREATED_AT, currentTime)
+            }
+            putLong(KEY_UPDATED_AT, currentTime)
+            apply()
+        }
+    }
+
     fun getPhoneNumber(): String? {
-        // Try getting from Firebase first, then local storage
-        return com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.phoneNumber 
-            ?: prefs.getString(KEY_PHONE_NUMBER, null)
+        return prefs.getString(KEY_PHONE_NUMBER, null)
     }
     
-    // --- Workout Plan Persistence (Manual JSON) ---
+    // --- User Stats (Questionnaire Choices) ---
+    
+    fun saveUserStats(stats: UserStats) {
+        try {
+            val json = userStatsToJson(stats)
+            prefs.edit().putString(KEY_USER_STATS, json).apply()
+        } catch (e: Exception) {
+            Log.e("SessionManager", "Error saving user stats", e)
+        }
+    }
+    
+    fun getUserStats(): UserStats? {
+        val json = prefs.getString(KEY_USER_STATS, null) ?: return null
+        return try {
+            jsonToUserStats(json)
+        } catch (e: Exception) {
+            Log.e("SessionManager", "Error loading user stats", e)
+            null
+        }
+    }
 
+    private fun userStatsToJson(stats: UserStats): String {
+        val json = org.json.JSONObject()
+        json.put("name", stats.name)
+        json.put("gender", stats.gender)
+        json.put("age", stats.age)
+        json.put("height", stats.heightCm)
+        json.put("weight", stats.weightKg)
+        json.put("primaryGoal", stats.primaryGoal)
+        json.put("daysPerWeek", stats.daysPerWeek)
+        json.put("sessionDuration", stats.sessionDuration)
+        json.put("experience", stats.experience)
+        json.put("trainingDuration", stats.trainingDuration)
+        
+        val equipmentArray = org.json.JSONArray()
+        stats.equipment.forEach { equipmentArray.put(it) }
+        json.put("equipment", equipmentArray)
+        
+        json.put("location", stats.location)
+        json.put("injuries", stats.injuries)
+        
+        val focusAreasArray = org.json.JSONArray()
+        stats.focusAreas.forEach { focusAreasArray.put(it) }
+        json.put("focusAreas", focusAreasArray)
+        
+        json.put("timeOfDay", stats.timeOfDay)
+        json.put("sleepHours", stats.sleepHours)
+        json.put("exercisePreference", stats.exercisePreference)
+        json.put("additionalInfo", stats.additionalInfo)
+        json.put("country", stats.country)
+        return json.toString()
+    }
+
+    private fun jsonToUserStats(jsonStr: String): UserStats {
+        val json = org.json.JSONObject(jsonStr)
+        
+        val equipment = mutableListOf<String>()
+        val equipmentArray = json.optJSONArray("equipment")
+        if (equipmentArray != null) {
+            for (i in 0 until equipmentArray.length()) {
+                equipment.add(equipmentArray.getString(i))
+            }
+        }
+        
+        val focusAreas = mutableListOf<String>()
+        val focusAreasArray = json.optJSONArray("focusAreas")
+        if (focusAreasArray != null) {
+            for (i in 0 until focusAreasArray.length()) {
+                focusAreas.add(focusAreasArray.getString(i))
+            }
+        }
+
+        return UserStats(
+            name = json.optString("name"),
+            gender = json.optString("gender"),
+            age = json.optInt("age"),
+            heightCm = json.optDouble("height"),
+            weightKg = json.optDouble("weight"),
+            primaryGoal = json.optString("primaryGoal"),
+            daysPerWeek = json.optInt("daysPerWeek"),
+            sessionDuration = json.optString("sessionDuration"),
+            experience = json.optString("experience"),
+            trainingDuration = json.optString("trainingDuration"),
+            equipment = equipment,
+            location = json.optString("location"),
+            injuries = json.optString("injuries"),
+            focusAreas = focusAreas,
+            timeOfDay = json.optString("timeOfDay"),
+            sleepHours = json.optString("sleepHours"),
+            exercisePreference = json.optString("exercisePreference"),
+            additionalInfo = json.optString("additionalInfo"),
+            country = json.optString("country")
+        )
+    }
+
+    // --- Workout Plan Persistence ---
 
     fun saveWorkoutPlan(plan: WeeklyPlan) {
         try {
             val json = weeklyPlanToJson(plan)
             prefs.edit().putString(KEY_WORKOUT_PLAN, json).apply()
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.e("SessionManager", "Error saving plan", e)
         }
     }
 
@@ -83,8 +195,77 @@ class SessionManager(context: Context) {
         return try {
             jsonToWeeklyPlan(json)
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.e("SessionManager", "Error loading plan", e)
             null
+        }
+    }
+
+    // --- Body Metrics Persistence (Local Only) ---
+
+    fun saveBodyMetric(metric: BodyMetric) {
+        val metrics = getBodyMetrics().toMutableList()
+        // If it's a new metric, generate ID
+        val metricToSave = if (metric.id.isEmpty()) metric.copy(id = java.util.UUID.randomUUID().toString()) else metric
+        
+        // Replace if exists, else add
+        val index = metrics.indexOfFirst { it.id == metricToSave.id }
+        if (index != -1) {
+            metrics[index] = metricToSave
+        } else {
+            metrics.add(0, metricToSave) // Add to top
+        }
+        
+        saveMetricsList(metrics)
+    }
+
+    fun getBodyMetrics(): List<BodyMetric> {
+        val json = prefs.getString(KEY_METRICS_LIST, null) ?: return emptyList()
+        return try {
+            val array = org.json.JSONArray(json)
+            val list = mutableListOf<BodyMetric>()
+            for (i in 0 until array.length()) {
+                val obj = array.getJSONObject(i)
+                list.add(BodyMetric(
+                    id = obj.optString("id"),
+                    date = obj.optLong("date"),
+                    weight = if (obj.has("weight")) obj.getDouble("weight") else null,
+                    bodyFatPercentage = if (obj.has("fat")) obj.getDouble("fat") else null,
+                    muscleMass = if (obj.has("muscle")) obj.getDouble("muscle") else null,
+                    waterPercentage = if (obj.has("water")) obj.getDouble("water") else null,
+                    visceralFat = if (obj.has("visceral")) obj.getDouble("visceral") else null,
+                    boneMass = if (obj.has("bone")) obj.getDouble("bone") else null
+                ))
+            }
+            list.sortedByDescending { it.date }
+        } catch (e: Exception) {
+            Log.e("SessionManager", "Error loading metrics", e)
+            emptyList()
+        }
+    }
+
+    fun deleteBodyMetric(metricId: String) {
+        val metrics = getBodyMetrics().filter { it.id != metricId }
+        saveMetricsList(metrics)
+    }
+
+    private fun saveMetricsList(list: List<BodyMetric>) {
+        try {
+            val array = org.json.JSONArray()
+            list.forEach { metric ->
+                val obj = org.json.JSONObject()
+                obj.put("id", metric.id)
+                obj.put("date", metric.date)
+                metric.weight?.let { obj.put("weight", it) }
+                metric.bodyFatPercentage?.let { obj.put("fat", it) }
+                metric.muscleMass?.let { obj.put("muscle", it) }
+                metric.waterPercentage?.let { obj.put("water", it) }
+                metric.visceralFat?.let { obj.put("visceral", it) }
+                metric.boneMass?.let { obj.put("bone", it) }
+                array.put(obj)
+            }
+            prefs.edit().putString(KEY_METRICS_LIST, array.toString()).apply()
+        } catch (e: Exception) {
+            Log.e("SessionManager", "Error saving metrics list", e)
         }
     }
 
@@ -200,7 +381,24 @@ class SessionManager(context: Context) {
     }
 
     fun logout() {
-        prefs.edit().clear().apply()
-        com.google.firebase.auth.FirebaseAuth.getInstance().signOut()
+        prefs.edit().putBoolean(KEY_IS_LOGGED_IN, false).apply()
+    }
+
+    // --- Completion State Persistence ---
+
+    fun setExerciseCompleted(weekIndex: Int, dayIndex: Int, exerciseIndex: Int, completed: Boolean) {
+        prefs.edit().putBoolean("ex_comp_${weekIndex}_${dayIndex}_${exerciseIndex}", completed).apply()
+    }
+
+    fun isExerciseCompleted(weekIndex: Int, dayIndex: Int, exerciseIndex: Int): Boolean {
+        return prefs.getBoolean("ex_comp_${weekIndex}_${dayIndex}_${exerciseIndex}", false)
+    }
+
+    fun setDayCompleted(weekIndex: Int, dayIndex: Int, completed: Boolean) {
+        prefs.edit().putBoolean("day_comp_${weekIndex}_${dayIndex}", completed).apply()
+    }
+
+    fun isDayCompleted(weekIndex: Int, dayIndex: Int): Boolean {
+        return prefs.getBoolean("day_comp_${weekIndex}_${dayIndex}", false)
     }
 }
