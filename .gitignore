@@ -1,19 +1,62 @@
-*.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
+# Xcode
+#
+# gitignore contributors: rake.be, s2m, prabirshrestha, m_o_m_o, the_brown, itay, mackross
 
-# Keystore files (NEVER commit these!)
-*.keystore
-*.jks
+## Build generated
+build/
+DerivedData/
+
+## Various settings
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+xcuserdata/
+
+## Other settings
+*.moved-aside
+*.xccheckout
+*.xcscmblueprint
+
+## Obj-C/Swift specific
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# CocoaPods
+#
+# We recommend against adding the Pods directory to your .gitignore. However
+# if you must, un-comment the next line.
+# Pods/
+
+# Carthage
+#
+# Add this line if you want to avoid checking in source code from Carthage dependencies.
+# Carthage/Checkouts/
+Carthage/Build/
+
+# fastlane
+#
+# It is recommended to not store the screenshots in the repo since they will
+# be big and increase the repo size.
+# fastlane/screenshots
+# fastlane/test_output
+
+# Code Injection
+#
+# After running jake_tool injection, a folder named .injection will be created.
+# .injection/
+
+# Bundle config
+.bundle/
+
+# Firebase
+GoogleService-Info.plist
+
+# General
+.DS_Store
