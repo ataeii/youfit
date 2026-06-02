@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import com.hadi.youfit.BuildConfig
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,7 +57,7 @@ fun AuthScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.7f))
+                .background(Color(0xFFE8F5E9).copy(alpha = 0.92f))
         )
 
         Column(
@@ -80,7 +81,7 @@ fun AuthScreen(
             Text(
                 text = "برنامه تمرینی هوشمند شما",
                 style = MaterialTheme.typography.titleMedium,
-                color = Color.LightGray,
+                color = Color(0xFF6B6B6B),
                 textAlign = TextAlign.Center
             )
 
@@ -90,7 +91,7 @@ fun AuthScreen(
             Text(
                 text = "ورود با شماره همراه",
                 style = MaterialTheme.typography.headlineMedium,
-                color = Color.White,
+                color = Color(0xFF1B1B1B),
                 textAlign = TextAlign.Center
             )
 
@@ -281,6 +282,21 @@ fun AuthScreen(
                     text = if (showOtpInput) "تایید و ورود" else "ارسال کد تایید",
                     style = MaterialTheme.typography.titleMedium
                 )
+            }
+        }
+
+        // Debug-only skip button
+        if (BuildConfig.DEBUG) {
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = {
+                    val sessionManager = SessionManager(context)
+                    sessionManager.createLocalSession("09000000000")
+                    onAuthSuccess()
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Skip Login (Debug)", color = MaterialTheme.colorScheme.error)
             }
         }
 

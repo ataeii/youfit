@@ -33,15 +33,15 @@ fun PrivacyPolicyScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("سیاست حفظ حریم خصوصی", color = Color.White) },
+                title = { Text("سیاست حفظ حریم خصوصی", color = Color(0xFF1B1B1B)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "بازگشت", tint = Color.White)
+                        Icon(Icons.Default.ArrowBack, contentDescription = "بازگشت", tint = Color(0xFF43A047))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Black.copy(alpha = 0.5f),
-                    titleContentColor = Color.White
+                    containerColor = Color(0xFF43A047).copy(alpha = 0.12f),
+                    titleContentColor = Color(0xFF1B1B1B)
                 )
             )
         }
@@ -59,7 +59,7 @@ fun PrivacyPolicyScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.8f))
+                    .background(Color(0xFFE8F5E9).copy(alpha = 0.94f))
             )
 
             Column(
@@ -72,7 +72,7 @@ fun PrivacyPolicyScreen(
             Text(
                 text = "سیاست حفظ حریم خصوصی یوفیت",
                 style = MaterialTheme.typography.headlineMedium,
-                color = Color.White,
+                color = Color(0xFF1B1B1B),
                 textAlign = TextAlign.Right,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -82,7 +82,7 @@ fun PrivacyPolicyScreen(
             Text(
                 text = "آخرین بروزرسانی: ۲۹ نوامبر ۲۰۲۵",
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.LightGray,
+                color = Color(0xFF6B6B6B),
                 textAlign = TextAlign.Right,
                 modifier = Modifier.fillMaxWidth()
             )

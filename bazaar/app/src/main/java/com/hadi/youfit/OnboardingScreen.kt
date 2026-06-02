@@ -84,7 +84,7 @@ fun OnboardingScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.7f))
+                .background(Color(0xFFE8F5E9).copy(alpha = 0.92f))
         )
 
         Column(
@@ -102,7 +102,7 @@ fun OnboardingScreen(
                 Text(
                     text = "مرحله ${currentStep + 1} از $totalSteps",
                     style = MaterialTheme.typography.titleMedium,
-                    color = Color.White,
+                    color = Color(0xFF1B1B1B),
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -214,7 +214,7 @@ fun OnboardingScreen(
                             .weight(1f)
                             .height(56.dp),
                         shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF43A047))
                     ) {
                         Text(
                             "قبلی",

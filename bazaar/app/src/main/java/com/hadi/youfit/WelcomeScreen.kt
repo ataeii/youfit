@@ -39,7 +39,7 @@ fun WelcomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.6f))
+                .background(Color(0xFFE8F5E9).copy(alpha = 0.88f))
         )
 
         Column(
@@ -71,7 +71,7 @@ fun WelcomeScreen(
             Text(
                 text = "برنامه تمرینی هوشمند و شخصی‌سازی شده شما",
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.LightGray,
+                color = Color(0xFF6B6B6B),
                 textAlign = TextAlign.Center
             )
             
@@ -106,7 +106,7 @@ fun WelcomeScreen(
                     .height(56.dp),
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF43A047))
             ) {
                 Text(
                     text = "ورود به حساب کاربری",

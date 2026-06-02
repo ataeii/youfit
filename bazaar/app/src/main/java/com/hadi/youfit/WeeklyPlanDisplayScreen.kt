@@ -60,7 +60,7 @@ fun WeeklyPlanDisplayScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.8f))
+                .background(Color(0xFFE8F5E9).copy(alpha = 0.94f))
         )
 
         if (selectedDay != null) {

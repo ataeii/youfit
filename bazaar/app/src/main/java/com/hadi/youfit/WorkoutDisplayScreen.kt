@@ -82,28 +82,28 @@ fun WorkoutDisplayScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.75f))
+                .background(Color(0xFFE8F5E9).copy(alpha = 0.92f))
         )
 
         Scaffold(
             containerColor = Color.Transparent, // Make scaffold transparent
             topBar = {
                 TopAppBar(
-                    title = { Text("برنامه تمرینی", color = Color.White, fontWeight = FontWeight.Bold) },
+                    title = { Text("برنامه تمرینی", color = Color(0xFF1B1B1B), fontWeight = FontWeight.Bold) },
                     actions = {
                         IconButton(onClick = onRegenerate) {
-                            Icon(Icons.Default.Refresh, contentDescription = "بازسازی برنامه", tint = Color.White)
+                            Icon(Icons.Default.Refresh, contentDescription = "بازسازی برنامه", tint = Color(0xFF43A047))
                         }
                         IconButton(onClick = onNavigateToProfile) {
-                            Icon(Icons.Default.Person, contentDescription = "پروفایل", tint = Color.White)
+                            Icon(Icons.Default.Person, contentDescription = "پروفایل", tint = Color(0xFF43A047))
                         }
                         IconButton(onClick = { shareWorkoutPlan() }) {
-                            Icon(Icons.Default.Share, contentDescription = "اشتراک‌گذاری", tint = Color.White)
+                            Icon(Icons.Default.Share, contentDescription = "اشتراک‌گذاری", tint = Color(0xFF43A047))
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Black.copy(alpha = 0.5f),
-                        titleContentColor = Color.White
+                        containerColor = Color(0xFF43A047).copy(alpha = 0.12f),
+                        titleContentColor = Color(0xFF1B1B1B)
                     )
                 )
             }
@@ -118,7 +118,7 @@ fun WorkoutDisplayScreen(
                     ScrollableTabRow(
                         selectedTabIndex = selectedDayIndex,
                         edgePadding = 16.dp,
-                        containerColor = Color.Black.copy(alpha = 0.3f),
+                        containerColor = Color(0xFF43A047).copy(alpha = 0.08f),
                         contentColor = MaterialTheme.colorScheme.primary,
                         divider = {}
                     ) {
@@ -147,7 +147,7 @@ fun WorkoutDisplayScreen(
                         Text(
                             text = weeklyPlan?.name ?: "برنامه تمرینی",
                             style = MaterialTheme.typography.headlineLarge,
-                            color = Color.White,
+                            color = Color(0xFF1B1B1B),
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(8.dp))
@@ -171,7 +171,7 @@ fun WorkoutDisplayScreen(
                 } else {
                     // Empty state
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        Text("هنوز برنامه‌ای ساخته نشده است", color = Color.White)
+                        Text("هنوز برنامه‌ای ساخته نشده است", color = Color(0xFF1B1B1B))
                     }
                 }
             }
@@ -186,7 +186,7 @@ fun ExerciseCard(exercise: Exercise) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = Color.White.copy(alpha = 0.1f) // Glassmorphism!
+            containerColor = Color(0xFF43A047).copy(alpha = 0.08f) // Glassmorphism!
         ),
         shape = RoundedCornerShape(16.dp)
     ) {
@@ -204,7 +204,7 @@ fun ExerciseCard(exercise: Exercise) {
                     Text(
                         text = exercise.name,
                         style = MaterialTheme.typography.titleLarge,
-                        color = Color.White,
+                        color = Color(0xFF1B1B1B),
                         fontWeight = FontWeight.Bold
                     )
                     Text(
@@ -261,7 +261,7 @@ fun ExerciseCard(exercise: Exercise) {
 @Composable
 fun InfoTag(text: String) {
     Surface(
-        color = Color.White.copy(alpha = 0.1f),
+        color = Color(0xFF43A047).copy(alpha = 0.08f),
         shape = RoundedCornerShape(8.dp)
     ) {
         Text(

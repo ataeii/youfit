@@ -14,7 +14,7 @@ val Typography = Typography(
         fontSize = 16.sp,
         lineHeight = 24.sp,
         letterSpacing = 0.5.sp,
-        color = FitbodTextPrimary
+        color = YouFitTextPrimary
     ),
     titleLarge = TextStyle(
         fontFamily = FontFamily.Default,
@@ -22,7 +22,7 @@ val Typography = Typography(
         fontSize = 22.sp,
         lineHeight = 28.sp,
         letterSpacing = 0.sp,
-        color = FitbodTextPrimary
+        color = YouFitTextPrimary
     ),
     labelSmall = TextStyle(
         fontFamily = FontFamily.Default,
@@ -30,6 +30,6 @@ val Typography = Typography(
         fontSize = 11.sp,
         lineHeight = 16.sp,
         letterSpacing = 0.5.sp,
-        color = FitbodTextSecondary
+        color = YouFitTextSecondary
     )
 )

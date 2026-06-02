@@ -46,7 +46,7 @@ fun FeedbackScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.7f))
+                .background(Color(0xFFE8F5E9).copy(alpha = 0.92f))
         )
 
         Column(
@@ -65,7 +65,7 @@ fun FeedbackScreen(
                         imageVector = Icons.Default.ArrowBack,
                         contentDescription = "بازگشت",
                         modifier = Modifier.size(24.dp),
-                        tint = Color.White
+                        tint = Color(0xFF43A047)
                     )
                 }
                 Text(
@@ -119,9 +119,9 @@ fun FeedbackScreen(
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
-                    Icon(Icons.Default.Send, contentDescription = null, tint = Color.White)
+                    Icon(Icons.Default.Send, contentDescription = null, tint = Color(0xFF43A047))
                     Spacer(modifier = Modifier.width(12.dp))
-                    Text("ارتباط در تلگرام (سریع‌ترین پاسخ)", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                    Text("ارتباط در تلگرام (سریع‌ترین پاسخ)", style = MaterialTheme.typography.titleMedium, color = Color(0xFF1B1B1B))
                 }
 
                 // Email Button
@@ -136,9 +136,9 @@ fun FeedbackScreen(
                     modifier = Modifier.fillMaxWidth().height(64.dp),
                     shape = RoundedCornerShape(16.dp),
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF43A047))
                 ) {
-                    Icon(Icons.Default.Email, contentDescription = null, tint = Color.White)
+                    Icon(Icons.Default.Email, contentDescription = null, tint = Color(0xFF43A047))
                     Spacer(modifier = Modifier.width(12.dp))
                     Text("ارسال ایمیل", style = MaterialTheme.typography.titleMedium)
                 }
@@ -148,7 +148,7 @@ fun FeedbackScreen(
                 Text(
                     text = "ما آماده شنیدن گزارش باگ‌ها، پیشنهادات ویژگی‌های جدید و انتقادات شما هستیم.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.LightGray,
+                    color = Color(0xFF6B6B6B),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )

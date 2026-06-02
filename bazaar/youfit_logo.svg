@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#66BB6A"/>
+      <stop offset="100%" stop-color="#2E7D32"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#00000033"/>
+    </filter>
+  </defs>
+
+  <!-- Background rounded square -->
+  <rect width="200" height="200" rx="40" fill="url(#bgGrad)" filter="url(#shadow)"/>
+
+  <!-- Subtle highlight shimmer top-left -->
+  <ellipse cx="60" cy="45" rx="55" ry="35" fill="white" opacity="0.08"/>
+
+  <!-- Figure: Y / victory pose (white) -->
+
+  <!-- Head -->
+  <circle cx="100" cy="44" r="13" fill="white"/>
+
+  <!-- Body -->
+  <line x1="100" y1="57" x2="100" y2="117"
+        stroke="white" stroke-width="9" stroke-linecap="round"/>
+
+  <!-- Left arm (raised — forms the Y) -->
+  <line x1="100" y1="80" x2="42" y2="44"
+        stroke="white" stroke-width="9" stroke-linecap="round"/>
+
+  <!-- Right arm (raised — forms the Y) -->
+  <line x1="100" y1="80" x2="158" y2="44"
+        stroke="white" stroke-width="9" stroke-linecap="round"/>
+
+  <!-- Left leg -->
+  <line x1="100" y1="117" x2="68" y2="158"
+        stroke="white" stroke-width="9" stroke-linecap="round"/>
+
+  <!-- Right leg -->
+  <line x1="100" y1="117" x2="132" y2="158"
+        stroke="white" stroke-width="9" stroke-linecap="round"/>
+
+  <!-- Heartbeat / ECG pulse line -->
+  <polyline
+    points="16,175 36,175 46,161 56,188 66,170 76,175 100,175 110,161 120,188 130,170 140,175 184,175"
+    fill="none"
+    stroke="white"
+    stroke-width="4.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    opacity="0.6"/>
+</svg>

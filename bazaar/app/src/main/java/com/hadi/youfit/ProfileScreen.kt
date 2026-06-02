@@ -81,7 +81,7 @@ fun ProfileScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.8f))
+                .background(Color(0xFFE8F5E9).copy(alpha = 0.94f))
         )
 
         Column(
@@ -100,13 +100,13 @@ fun ProfileScreen(
                         imageVector = Icons.Default.ArrowBack,
                         contentDescription = "بازگشت",
                         modifier = Modifier.size(24.dp),
-                        tint = Color.White
+                        tint = Color(0xFF43A047)
                     )
                 }
                 Text(
                     text = "پروفایل کاربری",
                     style = MaterialTheme.typography.headlineMedium,
-                    color = Color.White,
+                    color = Color(0xFF1B1B1B),
                     fontWeight = FontWeight.Bold
                 )
                 IconButton(
@@ -116,7 +116,7 @@ fun ProfileScreen(
                         imageVector = if (isEditing) Icons.Default.Close else Icons.Default.Edit,
                         contentDescription = if (isEditing) "لغو" else "ویرایش",
                         modifier = Modifier.size(24.dp),
-                        tint = Color.White
+                        tint = Color(0xFF43A047)
                     )
                 }
             }
@@ -174,7 +174,7 @@ fun ProfileScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
-                            containerColor = Color.White.copy(alpha = 0.1f) // Glassmorphism
+                            containerColor = Color(0xFF43A047).copy(alpha = 0.08f) // Glassmorphism
                         ),
                         shape = RoundedCornerShape(16.dp)
                     ) {
@@ -185,11 +185,11 @@ fun ProfileScreen(
                             Text(
                                 text = "اطلاعات شخصی",
                                 style = MaterialTheme.typography.titleLarge,
-                                color = Color.White,
+                                color = Color(0xFF1B1B1B),
                                 fontWeight = FontWeight.Bold
                             )
 
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.2f))
+                            HorizontalDivider(color = Color(0xFF43A047).copy(alpha = 0.15f))
 
                             // Name
                             ProfileField(
@@ -224,7 +224,7 @@ fun ProfileScreen(
                                     Text(
                                         text = "سال تولد",
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = Color.LightGray,
+                                        color = Color(0xFF6B6B6B),
                                         fontWeight = FontWeight.Medium
                                     )
                                     OutlinedTextField(
@@ -237,8 +237,8 @@ fun ProfileScreen(
                                         singleLine = true,
                                         shape = RoundedCornerShape(12.dp),
                                         colors = OutlinedTextFieldDefaults.colors(
-                                            focusedTextColor = Color.White,
-                                            unfocusedTextColor = Color.White,
+                                            focusedTextColor = Color(0xFF1B1B1B),
+                                            unfocusedTextColor = Color(0xFF1B1B1B),
                                             focusedBorderColor = MaterialTheme.colorScheme.primary,
                                             unfocusedBorderColor = Color.Gray
                                         )
@@ -252,7 +252,7 @@ fun ProfileScreen(
                                     Text(
                                         text = "سال تولد:",
                                         style = MaterialTheme.typography.bodyLarge,
-                                        color = Color.LightGray,
+                                        color = Color(0xFF6B6B6B),
                                         fontWeight = FontWeight.Medium
                                     )
                                     Text(
@@ -271,7 +271,7 @@ fun ProfileScreen(
                                 Text(
                                     text = "سن:",
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = Color.LightGray,
+                                    color = Color(0xFF6B6B6B),
                                     fontWeight = FontWeight.Medium
                                 )
                                 Text(
@@ -287,7 +287,7 @@ fun ProfileScreen(
                                     Text(
                                         text = "جنسیت",
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = Color.LightGray,
+                                        color = Color(0xFF6B6B6B),
                                         fontWeight = FontWeight.Medium
                                     )
                                     Row(
@@ -301,7 +301,7 @@ fun ProfileScreen(
                                                 label = { Text(option) },
                                                 colors = FilterChipDefaults.filterChipColors(
                                                     selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                                    selectedLabelColor = Color.White,
+                                                    selectedLabelColor = Color(0xFF1B1B1B),
                                                     labelColor = Color.Gray
                                                 )
                                             )
@@ -316,7 +316,7 @@ fun ProfileScreen(
                                     Text(
                                         text = "جنسیت:",
                                         style = MaterialTheme.typography.bodyLarge,
-                                        color = Color.LightGray,
+                                        color = Color(0xFF6B6B6B),
                                         fontWeight = FontWeight.Medium
                                     )
                                     Text(
@@ -479,7 +479,7 @@ fun ProfileField(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                color = Color.LightGray,
+                color = Color(0xFF6B6B6B),
                 fontWeight = FontWeight.Medium
             )
             OutlinedTextField(
@@ -498,8 +498,8 @@ fun ProfileField(
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
+                    focusedTextColor = Color(0xFF1B1B1B),
+                    unfocusedTextColor = Color(0xFF1B1B1B),
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = Color.Gray,
                     focusedLabelColor = MaterialTheme.colorScheme.primary,
@@ -526,7 +526,7 @@ fun ProfileField(
                 Text(
                     text = "$label:",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Color.LightGray,
+                    color = Color(0xFF6B6B6B),
                     fontWeight = FontWeight.Medium
                 )
             }

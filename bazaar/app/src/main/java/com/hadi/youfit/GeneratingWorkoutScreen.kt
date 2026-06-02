@@ -90,7 +90,7 @@ fun GeneratingWorkoutScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.75f))
+                .background(Color(0xFFE8F5E9).copy(alpha = 0.92f))
         )
 
         Column(
@@ -103,7 +103,7 @@ fun GeneratingWorkoutScreen(
             Text(
                 text = "در حال طراحی هوشمند برنامه شما...",
                 style = MaterialTheme.typography.headlineSmall,
-                color = Color.White,
+                color = Color(0xFF1B1B1B),
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
@@ -138,7 +138,7 @@ fun GeneratingWorkoutScreen(
                         .height(8.dp)
                         .padding(horizontal = 24.dp),
                     color = MaterialTheme.colorScheme.primary,
-                    trackColor = Color.White.copy(alpha = 0.2f),
+                    trackColor = Color(0xFF43A047).copy(alpha = 0.15f),
                 )
                 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -146,7 +146,7 @@ fun GeneratingWorkoutScreen(
                 Text(
                     text = "${(progress * 100).toInt()}%",
                     style = MaterialTheme.typography.labelLarge,
-                    color = Color.White.copy(alpha = 0.7f)
+                    color = Color(0xFF43A047).copy(alpha = 0.7f)
                 )
             }
         }
@@ -158,7 +158,7 @@ fun GeneratingWorkoutScreen(
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 48.dp),
             style = MaterialTheme.typography.labelSmall,
-            color = Color.Gray,
+            color = Color(0xFF6B6B6B),
             letterSpacing = 2.sp
         )
     }

@@ -44,7 +44,7 @@ fun LoginRecommendationScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.7f))
+                .background(Color(0xFFE8F5E9).copy(alpha = 0.92f))
         )
 
         Column(
@@ -84,7 +84,7 @@ fun LoginRecommendationScreen(
             Text(
                 text = "برای ذخیره برنامه تمرینی خود وارد شوید",
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.LightGray,
+                color = Color(0xFF6B6B6B),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )

@@ -60,7 +60,7 @@ fun InitialProfileScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.7f))
+                .background(Color(0xFFE8F5E9).copy(alpha = 0.92f))
         )
 
         Column(
@@ -81,7 +81,7 @@ fun InitialProfileScreen(
                 Text(
                     text = "به یوفیت خوش آمدید!",
                     style = MaterialTheme.typography.headlineLarge,
-                    color = Color.White,
+                    color = Color(0xFF1B1B1B),
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
@@ -92,7 +92,7 @@ fun InitialProfileScreen(
                 Text(
                     text = "برای شروع، لطفاً اطلاعات پایه خود را وارد کنید",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Color.LightGray,
+                    color = Color(0xFF6B6B6B),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -112,15 +112,15 @@ fun InitialProfileScreen(
                     label = { Text("نام", textAlign = TextAlign.Right) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Right, color = Color.White),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Right, color = Color(0xFF1B1B1B)),
                     shape = RoundedCornerShape(8.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
+                        focusedTextColor = Color(0xFF1B1B1B),
+                        unfocusedTextColor = Color(0xFF1B1B1B),
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
                         unfocusedBorderColor = Color.Gray,
                         focusedLabelColor = MaterialTheme.colorScheme.primary,
-                        unfocusedLabelColor = Color.LightGray
+                        unfocusedLabelColor = Color(0xFF6B6B6B)
                     )
                 )
 
@@ -147,7 +147,7 @@ fun InitialProfileScreen(
                                 modifier = Modifier.weight(1f),
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                    selectedLabelColor = Color.White,
+                                    selectedLabelColor = Color(0xFF1B1B1B),
                                     labelColor = Color.Gray
                                 )
                             )
@@ -163,16 +163,16 @@ fun InitialProfileScreen(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Right, color = Color.White),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Right, color = Color(0xFF1B1B1B)),
                     shape = RoundedCornerShape(8.dp),
-                    suffix = { Text("سال", color = Color.LightGray) },
+                    suffix = { Text("سال", color = Color(0xFF6B6B6B)) },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
+                        focusedTextColor = Color(0xFF1B1B1B),
+                        unfocusedTextColor = Color(0xFF1B1B1B),
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
                         unfocusedBorderColor = Color.Gray,
                         focusedLabelColor = MaterialTheme.colorScheme.primary,
-                        unfocusedLabelColor = Color.LightGray
+                        unfocusedLabelColor = Color(0xFF6B6B6B)
                     )
                 )
 
@@ -188,16 +188,16 @@ fun InitialProfileScreen(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Right, color = Color.White),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Right, color = Color(0xFF1B1B1B)),
                     shape = RoundedCornerShape(8.dp),
-                    suffix = { Text("سانتی‌متر", color = Color.LightGray) },
+                    suffix = { Text("سانتی‌متر", color = Color(0xFF6B6B6B)) },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
+                        focusedTextColor = Color(0xFF1B1B1B),
+                        unfocusedTextColor = Color(0xFF1B1B1B),
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
                         unfocusedBorderColor = Color.Gray,
                         focusedLabelColor = MaterialTheme.colorScheme.primary,
-                        unfocusedLabelColor = Color.LightGray
+                        unfocusedLabelColor = Color(0xFF6B6B6B)
                     )
                 )
 
@@ -237,15 +237,15 @@ fun InitialProfileScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .menuAnchor(),
-                            textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Right, color = Color.White),
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Right, color = Color(0xFF1B1B1B)),
                             shape = RoundedCornerShape(8.dp),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
+                                focusedTextColor = Color(0xFF1B1B1B),
+                                unfocusedTextColor = Color(0xFF1B1B1B),
                                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                                 unfocusedBorderColor = Color.Gray,
                                 focusedLabelColor = MaterialTheme.colorScheme.primary,
-                                unfocusedLabelColor = Color.LightGray
+                                unfocusedLabelColor = Color(0xFF6B6B6B)
                             )
                         )
                         
@@ -308,7 +308,7 @@ fun InitialProfileScreen(
                     onClick = onBack,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("ورود به حساب", color = Color.LightGray)
+                    Text("ورود به حساب", color = Color(0xFF6B6B6B))
                 }
             }
 

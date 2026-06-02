@@ -15,31 +15,27 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-private val DarkColorScheme = darkColorScheme(
-    primary = FitbodPrimary,
-    onPrimary = FitbodOnPrimary,
-    primaryContainer = FitbodPrimaryVariant,
-    onPrimaryContainer = FitbodTextPrimary,
-    secondary = FitbodPrimary, // Using primary as secondary for now to keep it consistent
-    onSecondary = FitbodOnPrimary,
-    tertiary = FitbodPrimary,
-    background = FitbodDarkBackground,
-    onBackground = FitbodTextPrimary,
-    surface = FitbodSurface,
-    onSurface = FitbodTextPrimary,
-    surfaceVariant = FitbodSurfaceVariant,
-    onSurfaceVariant = FitbodTextSecondary,
-    error = FitbodError
+private val LightColorScheme = lightColorScheme(
+    primary = YouFitPrimary,
+    onPrimary = YouFitOnPrimary,
+    primaryContainer = YouFitSurfaceVariant,
+    onPrimaryContainer = YouFitPrimaryVariant,
+    secondary = YouFitPrimary,
+    onSecondary = YouFitOnPrimary,
+    tertiary = YouFitPrimaryVariant,
+    background = YouFitBackground,
+    onBackground = YouFitTextPrimary,
+    surface = YouFitSurface,
+    onSurface = YouFitTextPrimary,
+    surfaceVariant = YouFitSurfaceVariant,
+    onSurfaceVariant = YouFitTextSecondary,
+    error = YouFitError
 )
-
-// We want to force dark theme for the Fitbod look
-private val LightColorScheme = DarkColorScheme
 
 @Composable
 fun YouFitTheme(
-    darkTheme: Boolean = true, // Force dark theme by default
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = false, // Disable dynamic color to enforce our brand
+    darkTheme: Boolean = false,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -47,7 +43,6 @@ fun YouFitTheme(
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
     val view = LocalView.current
@@ -55,7 +50,7 @@ fun YouFitTheme(
         SideEffect {
             val window = (view.context as Activity).window
             window.statusBarColor = colorScheme.background.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = true
         }
     }
 
