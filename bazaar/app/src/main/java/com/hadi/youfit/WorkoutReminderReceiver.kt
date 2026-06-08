@@ -21,7 +21,8 @@ class WorkoutReminderReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         showNotification(context)
-        NotificationHelper.scheduleDailyReminder(context)
+        val session = SessionManager(context)
+        NotificationHelper.scheduleDailyReminder(context, session.getNotificationHour(), session.getNotificationMinute())
     }
 
     private fun showNotification(context: Context) {

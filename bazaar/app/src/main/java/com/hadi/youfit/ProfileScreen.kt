@@ -16,13 +16,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.Image
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
-import com.hadi.youfit.R
 
 @Composable
 fun ProfileScreen(
@@ -40,6 +37,11 @@ fun ProfileScreen(
     var showSignOutDialog by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var successMessage by remember { mutableStateOf<String?>(null) }
+
+    // Notification time
+    var notifHour by remember { mutableStateOf(sessionManager.getNotificationHour()) }
+    var notifMinute by remember { mutableStateOf(sessionManager.getNotificationMinute()) }
+    var showTimePicker by remember { mutableStateOf(false) }
 
     // Editable fields
     var name by remember { mutableStateOf("") }
@@ -69,20 +71,7 @@ fun ProfileScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Background Image
-        Image(
-            painter = painterResource(id = R.drawable.bg_profile),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
 
-        // Dark Overlay
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xFFE8F5E9).copy(alpha = 0.94f))
-        )
 
         Column(
             modifier = Modifier
@@ -393,6 +382,51 @@ fun ProfileScreen(
                         }
                     }
 
+                    // Notification Settings Card
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color(0xFF43A047).copy(alpha = 0.08f)
+                        ),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Notifications,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Column {
+                                    Text(
+                                        text = "یادآوری روزانه",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = Color(0xFF1B1B1B),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "ساعت %02d:%02d".format(notifHour, notifMinute),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                            TextButton(onClick = { showTimePicker = true }) {
+                                Text("تغییر", color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    }
+
                     Spacer(modifier = Modifier.height(8.dp))
 
                     // Sign Out Button
@@ -422,6 +456,52 @@ fun ProfileScreen(
                 }
             }
         }
+    }
+
+    // Notification Time Picker Dialog
+    if (showTimePicker) {
+        @OptIn(ExperimentalMaterial3Api::class)
+        val timeState = rememberTimePickerState(
+            initialHour = notifHour,
+            initialMinute = notifMinute,
+            is24Hour = true
+        )
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+            title = {
+                Text(
+                    text = "ساعت یادآوری",
+                    textAlign = TextAlign.Right,
+                    modifier = Modifier.fillMaxWidth(),
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                @OptIn(ExperimentalMaterial3Api::class)
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    TimePicker(state = timeState)
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    @OptIn(ExperimentalMaterial3Api::class)
+                    run {
+                        notifHour = timeState.hour
+                        notifMinute = timeState.minute
+                    }
+                    sessionManager.saveNotificationTime(notifHour, notifMinute)
+                    NotificationHelper.scheduleDailyReminder(context, notifHour, notifMinute)
+                    showTimePicker = false
+                    successMessage = "ساعت یادآوری به %02d:%02d تغییر یافت".format(notifHour, notifMinute)
+                }) {
+                    Text("ذخیره")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) { Text("لغو") }
+            }
+        )
     }
 
     // Sign Out Confirmation Dialog

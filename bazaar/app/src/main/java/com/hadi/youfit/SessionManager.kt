@@ -25,6 +25,10 @@ class SessionManager(context: Context) {
         
         // Questionnaire choices
         private const val KEY_USER_STATS = "user_stats_json"
+
+        // Notification time
+        private const val KEY_NOTIFICATION_HOUR = "notification_hour"
+        private const val KEY_NOTIFICATION_MINUTE = "notification_minute"
     }
 
     fun saveProfile(profile: UserProfile) {
@@ -379,6 +383,16 @@ class SessionManager(context: Context) {
         
         return WeeklyPlan(name, description, targetAudience, weeks)
     }
+
+    fun saveNotificationTime(hour: Int, minute: Int) {
+        prefs.edit()
+            .putInt(KEY_NOTIFICATION_HOUR, hour)
+            .putInt(KEY_NOTIFICATION_MINUTE, minute)
+            .apply()
+    }
+
+    fun getNotificationHour(): Int = prefs.getInt(KEY_NOTIFICATION_HOUR, 8)
+    fun getNotificationMinute(): Int = prefs.getInt(KEY_NOTIFICATION_MINUTE, 0)
 
     fun logout() {
         prefs.edit().putBoolean(KEY_IS_LOGGED_IN, false).apply()

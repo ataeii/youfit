@@ -49,14 +49,18 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         NotificationHelper.createNotificationChannel(this)
+        val session = SessionManager(this)
+        val scheduleReminder = {
+            NotificationHelper.scheduleDailyReminder(this, session.getNotificationHour(), session.getNotificationMinute())
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-                NotificationHelper.scheduleDailyReminder(this)
+                scheduleReminder()
             } else {
                 requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         } else {
-            NotificationHelper.scheduleDailyReminder(this)
+            scheduleReminder()
         }
 
         setContent {

@@ -26,13 +26,13 @@ object NotificationHelper {
         nm.createNotificationChannel(channel)
     }
 
-    fun scheduleDailyReminder(context: Context) {
+    fun scheduleDailyReminder(context: Context, hour: Int = 8, minute: Int = 0) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pendingIntent = buildPendingIntent(context)
 
         val triggerAt = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 8)
-            set(Calendar.MINUTE, 0)
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
             if (timeInMillis <= System.currentTimeMillis()) {
