@@ -1,8 +1,8 @@
 package com.hadi.youfit.network
 
+import com.google.gson.JsonElement
 import retrofit2.Response
 import retrofit2.http.Body
-import retrofit2.http.Headers
 import retrofit2.http.POST
 
 data class VerifyRequest(
@@ -19,7 +19,7 @@ data class VerifyParameter(
 data class VerifyResponse(
     val status: Int,
     val message: String,
-    val data: Any?
+    val data: JsonElement?
 )
 
 interface SmsIrApi {

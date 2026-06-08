@@ -24,18 +24,34 @@
 -keep class com.hadi.youfit.Exercise { *; }
 -keep class com.hadi.youfit.WorkoutPlan { *; }
 
-# OkHttp platform used only on JVM and when Conscrypt and other security providers are available
+# Keep SMS.ir network models (Retrofit+Gson need generic type info in release builds)
+-keep class com.hadi.youfit.network.** { *; }
+-keepattributes InnerClasses
+-keep,allowobfuscation,allowshrinking class retrofit2.Response
+
+# OkHttp
 -dontwarn okhttp3.internal.platform.**
 -dontwarn org.conscrypt.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
-
-# OkHttp rules
 -keepnames class okhttp3.internal.publicsuffix.PublicSuffixDatabase
 -dontwarn javax.annotation.**
+
+# Retrofit — full R8/AGP-8 rules (must be explicit; AAR consumer rules don't cover all R8 full-mode cases)
+# R8 full mode sees no subtypes of Retrofit proxy interfaces and eliminates them — prevent that.
+-if interface * { @retrofit2.http.* <methods>; }
+-keep,allowobfuscation interface <1>
+# R8 full mode strips generic signatures from return types.
+-if interface * { @retrofit2.http.* public *** *(...); }
+-keep,allowobfuscation,allowshrinking interface <1>
+# Kotlin suspend functions compile to Continuation<? super T>; R8 full mode erases the generic
+# to a raw Class, causing the ClassCastException in HttpServiceMethod.
+-keep,allowobfuscation,allowshrinking class kotlin.coroutines.Continuation
+-keep,allowobfuscation,allowshrinking class retrofit2.Response
 -keepclassmembers,allowshrinking,allowobfuscation interface * {
     @retrofit2.http.* <methods>;
 }
+-keepattributes RuntimeVisibleAnnotations, RuntimeVisibleParameterAnnotations, AnnotationDefault, EnclosingMethod
 
 # Keep Kotlin metadata for reflection
 -keep class kotlin.Metadata { *; }
