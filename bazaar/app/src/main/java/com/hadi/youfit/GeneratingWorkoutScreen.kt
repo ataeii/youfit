@@ -2,7 +2,6 @@ package com.hadi.youfit
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -10,8 +9,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -32,28 +29,12 @@ fun GeneratingWorkoutScreen(
         "موفقیت مجموع تلاش‌های کوچکی است که هر روز تکرار می‌شوند."
     )
 
-    val backgrounds = listOf(
-        R.drawable.bg_welcome,
-        R.drawable.bg_workout,
-        R.drawable.bg_profile,
-        R.drawable.bg_onboarding
-    )
-
     var currentQuoteIndex by remember { mutableStateOf(0) }
-    var currentBgIndex by remember { mutableStateOf(0) }
     var progress by remember { mutableStateOf(0f) }
 
     LaunchedEffect(Unit) {
         val totalDuration = 15000L // 15 seconds
         val startTime = System.currentTimeMillis()
-
-        // Background rotation every 4 seconds
-        launch {
-            while (true) {
-                delay(4000)
-                currentBgIndex = (currentBgIndex + 1) % backgrounds.size
-            }
-        }
 
         // Quote rotation every 3 seconds
         launch {
@@ -76,23 +57,6 @@ fun GeneratingWorkoutScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Animated Background
-        Crossfade(targetState = backgrounds[currentBgIndex], animationSpec = tween(1500)) { bgRes ->
-            Image(
-                painter = painterResource(id = bgRes),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        }
-
-        // Dark Overlay
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xFFE8F5E9).copy(alpha = 0.92f))
-        )
-
         Column(
             modifier = Modifier
                 .fillMaxSize()

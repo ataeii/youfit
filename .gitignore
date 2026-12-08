@@ -17,3 +17,5 @@ local.properties
 # Keystore files (NEVER commit these!)
 *.keystore
 *.jks
+*.log
+build/

@@ -1,14 +1,8 @@
 package com.hadi.youfit
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import com.hadi.youfit.R
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -18,7 +12,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -27,7 +20,6 @@ import androidx.compose.ui.unit.dp
 fun PrivacyPolicyScreen(
     onBack: () -> Unit
 ) {
-    val context = LocalContext.current
     val scrollState = rememberScrollState()
 
     Scaffold(
@@ -47,20 +39,7 @@ fun PrivacyPolicyScreen(
         }
     ) { paddingValues ->
         Box(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
-            // Background Image
-            Image(
-                painter = painterResource(id = R.drawable.bg_welcome),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
 
-            // Dark Overlay
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFFE8F5E9).copy(alpha = 0.94f))
-            )
 
             Column(
                 modifier = Modifier
@@ -336,19 +315,6 @@ fun PrivacyPolicyScreen(
             }
 
             Spacer(modifier = Modifier.height(24.dp))
-
-            // View Full Policy Button
-            Button(
-                onClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://youfitproxy.ataeii.workers.dev/privacy-policy.html"))
-                    context.startActivity(intent)
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("مشاهده سیاست کامل حریم خصوصی (انگلیسی)")
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }

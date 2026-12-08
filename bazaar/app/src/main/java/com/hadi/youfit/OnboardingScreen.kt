@@ -18,12 +18,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.Image
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
-import com.hadi.youfit.R
 
 @Composable
 fun OnboardingScreen(
@@ -59,33 +55,15 @@ fun OnboardingScreen(
     var daysPerWeek by remember { mutableStateOf(initialStats?.daysPerWeek?.toString() ?: existingProfile?.daysPerWeek?.toString() ?: "") }
     var sessionDuration by remember { mutableStateOf(initialStats?.sessionDuration ?: existingProfile?.sessionDuration ?: "") }
     var experience by remember { mutableStateOf(initialStats?.experience ?: existingProfile?.experience ?: "") }
-    var trainingDuration by remember { mutableStateOf(initialStats?.trainingDuration ?: existingProfile?.trainingDuration ?: "") }
     var selectedEquipment by remember { mutableStateOf(initialStats?.equipment?.toSet() ?: existingProfile?.equipment?.toSet() ?: setOf<String>()) }
-    var location by remember { mutableStateOf(initialStats?.location ?: existingProfile?.location ?: "") }
     var injuries by remember { mutableStateOf(initialStats?.injuries ?: existingProfile?.injuries ?: "") }
     var selectedFocusAreas by remember { mutableStateOf(initialStats?.focusAreas?.toSet() ?: existingProfile?.focusAreas?.toSet() ?: setOf<String>()) }
-    var timeOfDay by remember { mutableStateOf(initialStats?.timeOfDay ?: existingProfile?.timeOfDay ?: "") }
-    var sleepHours by remember { mutableStateOf(initialStats?.sleepHours ?: existingProfile?.sleepHours ?: "") }
     var exercisePreference by remember { mutableStateOf(initialStats?.exercisePreference ?: existingProfile?.exercisePreference ?: "") }
-    var additionalInfo by remember { mutableStateOf(initialStats?.additionalInfo ?: existingProfile?.additionalInfo ?: "") }
 
-    val totalSteps = 14
+    val totalSteps = 9
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Background Image
-        Image(
-            painter = painterResource(id = R.drawable.bg_onboarding),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
 
-        // Dark Overlay
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xFFE8F5E9).copy(alpha = 0.92f))
-        )
 
         Column(
             modifier = Modifier
@@ -134,15 +112,10 @@ fun OnboardingScreen(
                     2 -> DaysPerWeekStep(daysPerWeek) { daysPerWeek = it }
                     3 -> SessionDurationStep(sessionDuration) { sessionDuration = it }
                     4 -> ExperienceStep(experience) { experience = it }
-                    5 -> TrainingDurationStep(trainingDuration) { trainingDuration = it }
-                    6 -> EquipmentStep(selectedEquipment) { selectedEquipment = it }
-                    7 -> LocationStep(location) { location = it }
-                    8 -> InjuriesStep(injuries) { injuries = it }
-                    9 -> FocusAreasStep(selectedFocusAreas) { selectedFocusAreas = it }
-                    10 -> TimeOfDayStep(timeOfDay) { timeOfDay = it }
-                    11 -> SleepHoursStep(sleepHours) { sleepHours = it }
-                    12 -> ExercisePreferenceStep(exercisePreference) { exercisePreference = it }
-                    13 -> AdditionalInfoStep(additionalInfo) { additionalInfo = it }
+                    5 -> EquipmentStep(selectedEquipment) { selectedEquipment = it }
+                    6 -> InjuriesStep(injuries) { injuries = it }
+                    7 -> FocusAreasStep(selectedFocusAreas) { selectedFocusAreas = it }
+                    8 -> ExercisePreferenceStep(exercisePreference) { exercisePreference = it }
                 }
             }
 
@@ -177,15 +150,15 @@ fun OnboardingScreen(
                                 daysPerWeek = daysPerWeek.toIntOrNull() ?: 4,
                                 sessionDuration = sessionDuration,
                                 experience = experience,
-                                trainingDuration = trainingDuration,
+                                trainingDuration = "",
                                 equipment = selectedEquipment.toList(),
-                                location = location,
+                                location = "",
                                 injuries = injuries,
                                 focusAreas = selectedFocusAreas.toList(),
-                                timeOfDay = timeOfDay,
-                                sleepHours = sleepHours,
+                                timeOfDay = "",
+                                sleepHours = "",
                                 exercisePreference = exercisePreference,
-                                additionalInfo = additionalInfo
+                                additionalInfo = ""
                             )
                             onComplete(stats)
                         }
@@ -195,9 +168,8 @@ fun OnboardingScreen(
                         .height(56.dp),
                     shape = RoundedCornerShape(16.dp),
                     enabled = isStepValid(currentStep, weight, primaryGoal,
-                        daysPerWeek, sessionDuration, experience, trainingDuration, selectedEquipment,
-                        location, injuries, selectedFocusAreas, timeOfDay, sleepHours, exercisePreference,
-                        additionalInfo)
+                        daysPerWeek, sessionDuration, experience, selectedEquipment,
+                        injuries, selectedFocusAreas, exercisePreference)
                 ) {
                     Text(
                         if (currentStep < totalSteps - 1) "بعدی" else "پایان",
@@ -302,23 +274,6 @@ fun ExperienceStep(selected: String, onSelect: (String) -> Unit) {
     }
 }
 
-@Composable
-fun TrainingDurationStep(selected: String, onSelect: (String) -> Unit) {
-    val options = listOf(
-        "کمتر از 6 ماه",
-        "6 ماه تا 1 سال",
-        "1 تا 2 سال",
-        "2 تا 5 سال",
-        "بیشتر از 5 سال"
-    )
-
-    QuestionLayout(
-        title = "چند وقت است که به طور منظم ورزش می‌کنید؟",
-        subtitle = "این کمک می‌کند تا شدت تمرینات را تنظیم کنیم"
-    ) {
-        OptionsGrid(options = options, selected = selected, onSelect = onSelect)
-    }
-}
 
 @Composable
 fun EquipmentStep(selectedEquipment: Set<String>, onEquipmentChange: (Set<String>) -> Unit) {
@@ -389,21 +344,6 @@ fun EquipmentStep(selectedEquipment: Set<String>, onEquipmentChange: (Set<String
     }
 }
 
-@Composable
-fun LocationStep(selected: String, onSelect: (String) -> Unit) {
-    val options = listOf(
-        "خانه",
-        "باشگاه محلی",
-        "فضای باز/پارک"
-    )
-
-    QuestionLayout(
-        title = "بیشتر کجا تمرین می‌کنید؟",
-        subtitle = "محل اصلی تمرینات خود را انتخاب کنید"
-    ) {
-        OptionsGrid(options = options, selected = selected, onSelect = onSelect)
-    }
-}
 
 @Composable
 fun InjuriesStep(injuries: String, onInjuriesChange: (String) -> Unit) {
@@ -540,39 +480,6 @@ fun FocusAreasStep(selectedAreas: Set<String>, onAreasChange: (Set<String>) -> U
     }
 }
 
-@Composable
-fun TimeOfDayStep(selected: String, onSelect: (String) -> Unit) {
-    val options = listOf(
-        "صبح زود (قبل از کار)",
-        "ظهر (بین روز)",
-        "عصر (بعد از کار)",
-        "هر زمانی مناسب است"
-    )
-
-    QuestionLayout(
-        title = "چه زمانی ترجیح می‌دهید ورزش کنید؟",
-        subtitle = "بهترین زمان روز برای تمرین شما"
-    ) {
-        OptionsGrid(options = options, selected = selected, onSelect = onSelect)
-    }
-}
-
-@Composable
-fun SleepHoursStep(selected: String, onSelect: (String) -> Unit) {
-    val options = listOf(
-        "کمتر از 6 ساعت",
-        "6–7 ساعت",
-        "7–8 ساعت",
-        "8+ ساعت"
-    )
-
-    QuestionLayout(
-        title = "معمولاً چند ساعت می‌خوابید؟",
-        subtitle = "میانگین ساعات خواب شبانه شما"
-    ) {
-        OptionsGrid(options = options, selected = selected, onSelect = onSelect)
-    }
-}
 
 @Composable
 fun ExercisePreferenceStep(selected: String, onSelect: (String) -> Unit) {
@@ -592,66 +499,6 @@ fun ExercisePreferenceStep(selected: String, onSelect: (String) -> Unit) {
     }
 }
 
-@Composable
-fun AdditionalInfoStep(value: String, onValueChange: (String) -> Unit) {
-    val maxCharacters = 140
-
-    QuestionLayout(
-        title = "اطلاعات تکمیلی (اختیاری)",
-        subtitle = "هر اطلاعات دیگری که فکر می‌کنید مهم است"
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = value,
-                onValueChange = {
-                    if (it.length <= maxCharacters) {
-                        onValueChange(it)
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 120.dp),
-                placeholder = {
-                    Text(
-                        text = "مثل: رژیم غذایی خاص، محدودیت زمانی، اهداف خاص...",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Right,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                },
-                textStyle = MaterialTheme.typography.bodyLarge.copy(
-                    textAlign = TextAlign.Right
-                ),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                    focusedLabelColor = MaterialTheme.colorScheme.primary,
-                    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                ),
-                shape = RoundedCornerShape(12.dp),
-                maxLines = 5,
-                singleLine = false,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Text,
-                    imeAction = ImeAction.Done
-                )
-            )
-
-            // Character counter
-            Text(
-                text = "${value.length}/$maxCharacters کاراکتر",
-                style = MaterialTheme.typography.bodySmall,
-                color = if (value.length > maxCharacters * 0.9)
-                    MaterialTheme.colorScheme.error
-                else
-                    MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Left,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-    }
-}
 
 @Composable
 fun QuestionLayout(
@@ -747,15 +594,10 @@ fun isStepValid(
     daysPerWeek: String,
     sessionDuration: String,
     experience: String,
-    trainingDuration: String,
     selectedEquipment: Set<String>,
-    location: String,
     injuries: String,
     selectedFocusAreas: Set<String>,
-    timeOfDay: String,
-    sleepHours: String,
-    exercisePreference: String,
-    additionalInfo: String
+    exercisePreference: String
 ): Boolean {
     return when (step) {
         0 -> weight.isNotBlank()
@@ -763,15 +605,10 @@ fun isStepValid(
         2 -> daysPerWeek.isNotBlank()
         3 -> sessionDuration.isNotBlank()
         4 -> experience.isNotBlank()
-        5 -> trainingDuration.isNotBlank()
-        6 -> selectedEquipment.isNotEmpty()
-        7 -> location.isNotBlank()
-        8 -> true // Injuries is optional
-        9 -> selectedFocusAreas.isNotEmpty()
-        10 -> timeOfDay.isNotBlank()
-        11 -> sleepHours.isNotBlank()
-        12 -> exercisePreference.isNotBlank()
-        13 -> true // Additional info is optional
+        5 -> selectedEquipment.isNotEmpty()
+        6 -> true // Injuries is optional
+        7 -> selectedFocusAreas.isNotEmpty()
+        8 -> exercisePreference.isNotBlank()
         else -> false
     }
 }

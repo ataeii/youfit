@@ -1,9 +1,9 @@
 import SwiftUI
 
 struct MotivationalLoadingView: View {
-    @State private var currentQuoteIndex = 0
+    @State private var currentIndex = 0
     @State private var opacity: Double = 1.0
-    
+
     let quotes = [
         "تنها یک تمرین با شکست فاصله داری!",
         "قدرت از درون می‌آید، نه از بیرون",
@@ -18,63 +18,62 @@ struct MotivationalLoadingView: View {
         "بدنت شاهکار توست",
         "امروز را با انرژی شروع کن"
     ]
-    
-    // 12 motivational images
-    let motivationalImages = [
-        "motivational_1", "motivational_2", "motivational_3",
-        "motivational_4", "motivational_5", "motivational_6",
-        "motivational_7", "motivational_8", "motivational_9",
-        "motivational_10", "motivational_11", "motivational_12"
-    ]
-    
+
+    let motivationalImages = (1...12).map { "motivational_\($0)" }
+
     var body: some View {
         ZStack {
-            // Single background image with transition
-            if let image = UIImage(named: motivationalImages[currentQuoteIndex]) {
+            // Background image
+            if let image = UIImage(named: motivationalImages[currentIndex]) {
                 Image(uiImage: image)
                     .resizable()
                     .aspectRatio(contentMode: .fill)
                     .frame(width: UIScreen.main.bounds.width, height: UIScreen.main.bounds.height)
-                    .overlay(Color.black.opacity(0.75))
-                    .edgesIgnoringSafeArea(.all)
+                    .overlay(Color.black.opacity(0.78))
+                    .ignoresSafeArea()
                     .transition(.opacity)
-                    .id(currentQuoteIndex) // Force SwiftUI to treat each image as unique
+                    .id(currentIndex)
+            } else {
+                UfitTheme.background.ignoresSafeArea()
             }
-            
-            VStack(spacing: 30) {
+
+            VStack(spacing: 28) {
                 Spacer()
-                
-                // Progress indicator
-                ProgressView()
-                    .progressViewStyle(CircularProgressViewStyle(tint: UfitTheme.accent))
-                    .scaleEffect(1.5)
-                
-                Text("در حال ساخت برنامه اختصاصی شما...")
-                    .font(.headline)
-                    .foregroundColor(.white)
-                
-                // Rotating motivational quote
-                Text(quotes[currentQuoteIndex])
-                    .font(.title3)
-                    .fontWeight(.semibold)
-                    .foregroundColor(UfitTheme.accent)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 40)
-                    .opacity(opacity)
-                    .id(currentQuoteIndex) // Force re-render
-                
+
+                // Animated logo ring
+                ZStack {
+                    Circle()
+                        .stroke(UfitTheme.accentBorder, lineWidth: 2)
+                        .frame(width: 80, height: 80)
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: UfitTheme.accent))
+                        .scaleEffect(1.6)
+                }
+
+                VStack(spacing: 12) {
+                    Text("در حال ساخت برنامه اختصاصی شما...")
+                        .font(.headline)
+                        .foregroundColor(.white)
+
+                    Text(quotes[currentIndex])
+                        .font(.title3.weight(.semibold))
+                        .foregroundColor(UfitTheme.accent)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 40)
+                        .opacity(opacity)
+                        .id(currentIndex)
+                }
+
                 Spacer()
             }
         }
-        .onAppear {
-            startQuoteRotation()
-        }
+        .onAppear(perform: startRotation)
     }
-    
-    func startQuoteRotation() {
+
+    private func startRotation() {
         Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { _ in
-            withAnimation(.easeInOut(duration: 0.8)) {
-                currentQuoteIndex = (currentQuoteIndex + 1) % quotes.count
+            withAnimation(.easeInOut(duration: 0.7)) {
+                currentIndex = (currentIndex + 1) % quotes.count
             }
         }
     }

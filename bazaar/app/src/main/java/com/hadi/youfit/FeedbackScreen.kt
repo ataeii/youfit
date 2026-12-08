@@ -1,11 +1,7 @@
 package com.hadi.youfit
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import com.hadi.youfit.R
 
 import android.content.Intent
 import android.net.Uri
@@ -34,20 +30,7 @@ fun FeedbackScreen(
     val maxCharacters = 500
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Background Image
-        Image(
-            painter = painterResource(id = R.drawable.bg_welcome),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
 
-        // Dark Overlay
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xFFE8F5E9).copy(alpha = 0.92f))
-        )
 
         Column(
             modifier = Modifier

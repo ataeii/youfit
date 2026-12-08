@@ -1,17 +1,15 @@
 import SwiftUI
 
-struct WorkoutView: View {
-    @State private var latestWorkout: [String: Any]?
-    @State private var isLoading = true
-    @State private var errorMessage: String?
-    @State private var showQuestionnaire = false
-    
-    // Using Item-based presentation for robustness
-    @State private var trackingSession: TrackingSession?
-    @State private var selectedWorkoutHistory: WorkoutHistory?
-    
-    // Track completed workouts for today
-    @State private var completedDayIndices: Set<Int> = []
+// MARK: - ViewModel
+@MainActor
+class WorkoutViewModel: ObservableObject {
+    @Published var latestWorkout: [String: Any]?
+    @Published var isLoading = true
+    @Published var errorMessage: String?
+    @Published var completedDayIndices: Set<Int> = []
+    @Published var trackingSession: TrackingSession?
+    @Published var selectedWorkoutHistory: WorkoutHistory?
+    @Published var showQuestionnaire = false
 
     struct TrackingSession: Identifiable {
         let id = UUID()
@@ -19,312 +17,307 @@ struct WorkoutView: View {
         let dayIndex: Int
     }
 
-    var body: some View {
-        NavigationView {
-            ZStack {
-                MotivationalBackground()
-                
-                if isLoading {
-                    ProgressView("در حال دریافت برنامه ورزشی...")
-                        .progressViewStyle(CircularProgressViewStyle(tint: UfitTheme.accent))
-                        .foregroundColor(UfitTheme.textSecondary)
-                } else if let workout = latestWorkout {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 20) {
-                            HStack {
-                                Text("آخرین برنامه")
-                                    .font(.title2)
-                                    .fontWeight(.bold)
-                                    .foregroundColor(UfitTheme.textPrimary)
-                                Spacer()
-                                Image(systemName: "flame.fill")
-                                    .foregroundColor(UfitTheme.accent)
-                                    .font(.title2)
-                            }
-                            .padding(.horizontal)
-                            
-                            ForEach(0..<getDays(from: workout).count, id: \.self) { index in
-                                DaySection(
-                                    dayData: getDays(from: workout)[index],
-                                    isCompleted: completedDayIndices.contains(index),
-                                    onStartWorkout: { exercises in
-                                        // Mark this index as potentially being completed after return
-                                        startWorkout(with: exercises, dayIndex: index)
-                                    },
-                                    onViewDetails: {
-                                         // Find the workout history for this day
-                                         // We look for the most recent one matching this index
-                                         let history = WorkoutHistoryService.shared.workoutHistory
-                                         if let match = history.first(where: { $0.planDayIndex == index }) {
-                                             selectedWorkoutHistory = match
-                                         } else {
-                                             // Fallback: try to match by date if today?
-                                             // Or show error? For now just ignore if not found (shouldn't happen if isCompleted is true)
-                                         }
-                                    }
-                                )
-                            }
-                        }
-                        .padding(.vertical)
-                        .padding(.top, 100) //  Increased padding for Navigation Bar
-                        .padding(.bottom, 80) // Add padding for TabBar
-                    }
-                } else {
-                    // Empty State with Call to Action
-                    VStack(spacing: 30) {
-                        Spacer()
-                        
-                        Image(systemName: "dumbbell.fill")
-                            .font(.system(size: 80))
-                            .foregroundColor(UfitTheme.surface)
-                        
-                        Text("هنوز برنامه ورزشی ندارید؟")
-                            .font(.title3)
-                            .fontWeight(.bold)
-                            .foregroundColor(UfitTheme.textPrimary)
-                        
-                        Text("با پاسخ به ۳ سوال، هوش مصنوعی برنامه اختصاصی شما را می‌سازد.")
-                            .font(.subheadline)
-                            .foregroundColor(UfitTheme.textSecondary)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal)
-                        
-                        Button(action: { showQuestionnaire = true }) {
-                            HStack {
-                                Image(systemName: "wand.and.stars")
-                                Text("ساخت برنامه جدید")
-                            }
-                        }
-                        .buttonStyle(PrimaryButtonStyle())
-                        .padding(.horizontal, 40)
-                        
-                        Spacer()
-                    }
-                    .sheet(isPresented: $showQuestionnaire) {
-                        QuestionnaireView(isPresented: $showQuestionnaire, onPlanGenerated: {
-                            fetchLatestWorkout()
-                        })
-                    }
-                }
-            }
-            .navigationTitle("تمرینات")
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationBarItems(
-                leading: leadingButton,
-                trailing: shareButton
-            )
-            .sheet(isPresented: $showQuestionnaire) {
-                QuestionnaireView(isPresented: $showQuestionnaire, onPlanGenerated: {
-                    fetchLatestWorkout()
-                })
-            }
-            .sheet(item: $selectedWorkoutHistory) { history in
-                WorkoutHistoryDetailView(workoutHistory: history)
-            }
-            .onAppear {
-                fetchLatestWorkout()
-                checkIfDaysCompleted()
-            }
-        }
-        .environment(\.layoutDirection, .rightToLeft)
-        .fullScreenCover(item: $trackingSession, onDismiss: {
-            // Refresh completion status when returning from tracking
-            checkIfDaysCompleted()
-            
-            // Also refresh overall stats in background
-            Task {
-                await WorkoutHistoryService.shared.syncWithCloud()
-            }
-        }) { session in
-            WorkoutTrackingView(exercises: session.exercises, dayIndex: session.dayIndex)
-        }
-    }
-    
-    // Extracted view to help compiler inference
-    @ViewBuilder
-    var leadingButton: some View {
-        if latestWorkout != nil {
-            Button(action: { showQuestionnaire = true }) {
-                Image(systemName: "arrow.clockwise")
-                    .foregroundColor(UfitTheme.accent)
-            }
-        }
-    }
-
-    @ViewBuilder
-    var shareButton: some View {
-        if latestWorkout != nil {
-            Button(action: {
-                if let workout = latestWorkout {
-                    shareWorkoutPlan(workout)
-                }
-            }) {
-                Image(systemName: "square.and.arrow.up")
-                    .foregroundColor(UfitTheme.accent)
-            }
-        }
-    }
-
-    
-    // Helper function to extract days from workout dictionary
-    func getDays(from workout: [String: Any]) -> [[String: Any]] {
-        guard let plan = workout["plan"] as? [String: Any] else {
-
-            return []
-        }
-        
-
-        
-        // Handle both structure formats (direct days vs weeks -> days)
-        if let weeks = plan["weeks"] as? [[String: Any]] {
-
-            if let firstWeek = weeks.first,
-               let days = firstWeek["days"] as? [[String: Any]] {
-
-                return days
-            }
-        } else if let directDays = plan["days"] as? [[String: Any]] {
-
-            return directDays
-        }
-        
-
-        return []
-    }
-    
-    func checkIfDaysCompleted() {
-        guard let workout = latestWorkout else { return }
-        _ = getDays(from: workout)
-        var completed = Set<Int>()
-        
-        let history = WorkoutHistoryService.shared.workoutHistory
-        let calendar = Calendar.current
-        
-        // Robust logic using planDayIndex
-        // Also look for recent workouts (last 7 days?) to show as completed in the current view?
-        // Or just today?
-        // Usually "completion" in a weekly plan context means "done for this week"
-        // Let's look at workouts from the last 7 days.
-        
-        let recentWorkouts = history.filter {
-            guard let days = calendar.dateComponents([.day], from: $0.completedDate, to: Date()).day else { return false }
-            return days < 7
-        }
-        
-        for workoutHistory in recentWorkouts {
-            if let index = workoutHistory.planDayIndex {
-                completed.insert(index)
-            } else {
-                 // Fallback for old data or data without index (backward compatibility)
-                 // If a workout was done TODAY, and has no index, maybe we shouldn't guess,
-                 // to avoid the bug the user reported.
-                 // OR, strictly only match if exercises match exactly.
-            }
-        }
-        
-        self.completedDayIndices = completed
-    }
-
-    func shareWorkoutPlan(_ workout: [String: Any]) {
-        var text = "برنامه تمرینی من در Ufit:\n"
-        let days = getDays(from: workout)
-        for day in days {
-            if let name = day["dayName"] as? String {
-                text += "\n\(name):\n"
-            }
-            if let workouts = day["workouts"] as? [[String: Any]] {
-                for w in workouts {
-                    if let wName = w["name"] as? String {
-                        text += "- \(wName)\n"
-                    }
-                }
-            }
-        }
-        
-        let av = UIActivityViewController(activityItems: [text], applicationActivities: nil)
-        
-        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let rootVC = windowScene.windows.first?.rootViewController {
-            rootVC.present(av, animated: true, completion: nil)
-        }
-    }
-    
-    func fetchLatestWorkout() {
+    func load() {
         Task {
             do {
                 guard let userId = AuthenticationService.shared.currentUserId else {
-                    self.errorMessage = "کاربر وارد نشده است"
-                    self.isLoading = false
+                    errorMessage = "کاربر وارد نشده است"
+                    isLoading = false
                     return
                 }
-                
-                self.latestWorkout = try await FirestoreService.shared.getLatestWorkoutPlan(userId: userId)
-                
-                // Success: data is already bound to @State
-                self.isLoading = false
+                latestWorkout = try await FirestoreService.shared.getLatestWorkoutPlan(userId: userId)
+                isLoading = false
+                checkCompletedDays()
             } catch {
-                self.errorMessage = "خطا در دریافت برنامه: \(error.localizedDescription)"
-                self.isLoading = false
+                errorMessage = error.localizedDescription
+                isLoading = false
             }
         }
     }
-    
-    func startWorkout(with exercises: [Exercise], dayIndex: Int) {
-        self.trackingSession = TrackingSession(exercises: exercises, dayIndex: dayIndex)
+
+    func checkCompletedDays() {
+        guard latestWorkout != nil else { return }
+        let calendar = Calendar.current
+        let recent = WorkoutHistoryService.shared.workoutHistory.filter {
+            (calendar.dateComponents([.day], from: $0.completedDate, to: Date()).day ?? 8) < 7
+        }
+        completedDayIndices = Set(recent.compactMap { $0.planDayIndex })
+    }
+
+    func getDays(from workout: [String: Any]) -> [[String: Any]] {
+        guard let plan = workout["plan"] as? [String: Any] else { return [] }
+        if let weeks = plan["weeks"] as? [[String: Any]],
+           let days = weeks.first?["days"] as? [[String: Any]] { return days }
+        return plan["days"] as? [[String: Any]] ?? []
+    }
+
+    func startWorkout(exercises: [Exercise], dayIndex: Int) {
+        trackingSession = TrackingSession(exercises: exercises, dayIndex: dayIndex)
+    }
+
+    func onTrackingDismiss() {
+        checkCompletedDays()
+        Task { await WorkoutHistoryService.shared.syncWithCloud() }
+    }
+
+    func shareWorkout() {
+        guard let workout = latestWorkout else { return }
+        var text = "برنامه تمرینی من در Ufit:\n"
+        for day in getDays(from: workout) {
+            if let name = day["dayName"] as? String { text += "\n\(name):\n" }
+            for w in (day["workouts"] as? [[String: Any]] ?? []) {
+                if let n = w["name"] as? String { text += "- \(n)\n" }
+            }
+        }
+        let av = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+        if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+           let vc = scene.windows.first?.rootViewController {
+            vc.present(av, animated: true)
+        }
+    }
+
+    func selectHistory(forDayIndex index: Int) {
+        if let match = WorkoutHistoryService.shared.workoutHistory.first(where: { $0.planDayIndex == index }) {
+            selectedWorkoutHistory = match
+        }
     }
 }
 
+// MARK: - WorkoutView
+struct WorkoutView: View {
+    @StateObject private var vm = WorkoutViewModel()
+
+    var body: some View {
+        NavigationView {
+            ZStack {
+                UfitTheme.background.ignoresSafeArea()
+
+                if vm.isLoading {
+                    loadingState
+                } else if let workout = vm.latestWorkout {
+                    workoutList(workout)
+                } else {
+                    emptyState
+                }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("تمرینات")
+                        .font(.headline.weight(.bold))
+                        .foregroundColor(UfitTheme.textPrimary)
+                }
+                if vm.latestWorkout != nil {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        Button(action: { vm.showQuestionnaire = true }) {
+                            Image(systemName: "arrow.clockwise")
+                                .foregroundColor(UfitTheme.accent)
+                        }
+                    }
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        Button(action: vm.shareWorkout) {
+                            Image(systemName: "square.and.arrow.up")
+                                .foregroundColor(UfitTheme.accent)
+                        }
+                    }
+                }
+            }
+            .sheet(isPresented: $vm.showQuestionnaire) {
+                QuestionnaireView(isPresented: $vm.showQuestionnaire, onPlanGenerated: { vm.load() })
+            }
+            .sheet(item: $vm.selectedWorkoutHistory) { history in
+                WorkoutHistoryDetailView(workoutHistory: history)
+            }
+            .onAppear { vm.load() }
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+        .fullScreenCover(item: $vm.trackingSession, onDismiss: vm.onTrackingDismiss) { session in
+            WorkoutTrackingView(exercises: session.exercises, dayIndex: session.dayIndex)
+        }
+    }
+
+    // MARK: States
+
+    private var loadingState: some View {
+        VStack(spacing: 16) {
+            ProgressView()
+                .progressViewStyle(CircularProgressViewStyle(tint: UfitTheme.accent))
+                .scaleEffect(1.3)
+            Text("در حال دریافت برنامه...")
+                .font(.subheadline)
+                .foregroundColor(UfitTheme.textSecondary)
+        }
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 28) {
+            Spacer()
+
+            ZStack {
+                Circle()
+                    .fill(UfitTheme.accentDim)
+                    .frame(width: 120, height: 120)
+                    .overlay(Circle().stroke(UfitTheme.accentBorder, lineWidth: 1))
+                Image(systemName: "dumbbell.fill")
+                    .font(.system(size: 44))
+                    .foregroundColor(UfitTheme.accent)
+            }
+
+            VStack(spacing: 10) {
+                Text("هنوز برنامه‌ای ندارید")
+                    .font(.title3.weight(.bold))
+                    .foregroundColor(UfitTheme.textPrimary)
+                Text("هوش مصنوعی با پاسخ به چند سوال، برنامه اختصاصی شما را می‌سازد.")
+                    .font(.subheadline)
+                    .foregroundColor(UfitTheme.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+            }
+
+            Button(action: { vm.showQuestionnaire = true }) {
+                HStack(spacing: 8) {
+                    Image(systemName: "wand.and.stars")
+                    Text("ساخت برنامه هوشمند")
+                }
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .padding(.horizontal, 40)
+
+            Spacer()
+        }
+        .sheet(isPresented: $vm.showQuestionnaire) {
+            QuestionnaireView(isPresented: $vm.showQuestionnaire, onPlanGenerated: { vm.load() })
+        }
+    }
+
+    private func workoutList(_ workout: [String: Any]) -> some View {
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 14) {
+                // Header strip
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("آخرین برنامه")
+                            .font(.title3.weight(.bold))
+                            .foregroundColor(UfitTheme.textPrimary)
+                        let days = vm.getDays(from: workout)
+                        Text("\(days.count) روز تمرینی")
+                            .font(.caption)
+                            .foregroundColor(UfitTheme.textSecondary)
+                    }
+                    Spacer()
+                    HStack(spacing: 6) {
+                        Image(systemName: "bolt.fill")
+                        Text("\(vm.completedDayIndices.count) تکمیل شده")
+                    }
+                    .accentTag()
+                }
+                .padding(.horizontal)
+                .padding(.top, 4)
+
+                ForEach(Array(vm.getDays(from: workout).enumerated()), id: \.offset) { index, dayData in
+                    DaySection(
+                        dayData: dayData,
+                        dayIndex: index,
+                        isCompleted: vm.completedDayIndices.contains(index),
+                        onStartWorkout: { exercises in vm.startWorkout(exercises: exercises, dayIndex: index) },
+                        onViewDetails: { vm.selectHistory(forDayIndex: index) }
+                    )
+                }
+
+                Spacer().frame(height: 80)
+            }
+            .padding(.top, 12)
+        }
+    }
+}
+
+// MARK: - DaySection
 struct DaySection: View {
     let dayData: [String: Any]
+    let dayIndex: Int
     var isCompleted: Bool = false
-    var onStartWorkout: (([Exercise]) -> Void)? = nil
-    var onViewDetails: (() -> Void)? = nil
+    var onStartWorkout: (([Exercise]) -> Void)?
+    var onViewDetails: (() -> Void)?
+
+    private var exerciseCount: Int {
+        (dayData["workouts"] as? [[String: Any]])?.count ?? 0
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // Header
-            HStack {
-                Text(dayData["dayName"] as? String ?? "روز")
-                    .font(.headline)
-                    .foregroundColor(UfitTheme.textPrimary)
-                Spacer()
-                if isCompleted {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundColor(UfitTheme.success)
-                        .font(.title3)
-                }
-            }
-            .padding()
-            .background(UfitTheme.surface.opacity(0.8))
-            
-            Divider().background(Color.gray.opacity(0.3))
-            
-            // Start Workout / View Details Button
-            if let workouts = dayData["workouts"] as? [[String: Any]], !workouts.isEmpty {
-                HStack(spacing: 10) {
+            // Card header
+            HStack(spacing: 12) {
+                // Day badge
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(isCompleted ? UfitTheme.accentDim : UfitTheme.surfaceSecondary)
+                        .frame(width: 44, height: 44)
+                        .overlay(RoundedRectangle(cornerRadius: 10)
+                            .stroke(isCompleted ? UfitTheme.accentBorder : UfitTheme.borderSubtle, lineWidth: 1))
                     if isCompleted {
-                         // View Details Button
-                        Button(action: {
-                            onViewDetails?()
-                        }) {
-                            HStack {
-                                Image(systemName: "doc.text.magnifyingglass")
-                                Text("مشاهده جزئیات")
-                                    .fontWeight(.bold)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(UfitTheme.surfaceSecondary)
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 18, weight: .bold))
                             .foregroundColor(UfitTheme.accent)
-                            .cornerRadius(12)
-                        }
                     } else {
-                        // Start Button
+                        Text("\(dayIndex + 1)")
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundColor(UfitTheme.textSecondary)
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(dayData["dayName"] as? String ?? "روز تمرین")
+                        .font(.headline)
+                        .foregroundColor(UfitTheme.textPrimary)
+                    HStack(spacing: 12) {
+                        Label("\(exerciseCount) حرکت", systemImage: "figure.strengthtraining.traditional")
+                            .font(.caption)
+                            .foregroundColor(UfitTheme.textSecondary)
+                        if isCompleted {
+                            Text("انجام شده")
+                                .accentTag()
+                        }
+                    }
+                }
+                Spacer()
+            }
+            .padding(.horizontal, UfitTheme.padding)
+            .padding(.top, UfitTheme.padding)
+            .padding(.bottom, 12)
+
+            Divider()
+                .background(UfitTheme.borderSubtle)
+
+            // Exercises list
+            if let workouts = dayData["workouts"] as? [[String: Any]] {
+                VStack(spacing: 0) {
+                    ForEach(workouts.indices, id: \.self) { i in
+                        ExerciseRow(exerciseData: workouts[i])
+                        if i < workouts.count - 1 {
+                            Divider()
+                                .background(UfitTheme.borderSubtle)
+                                .padding(.leading, 56)
+                        }
+                    }
+                }
+
+                Divider().background(UfitTheme.borderSubtle)
+
+                // CTA button
+                Group {
+                    if isCompleted {
+                        Button(action: { onViewDetails?() }) {
+                            Label("مشاهده جزئیات", systemImage: "doc.text.magnifyingglass")
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 13)
+                                .foregroundColor(UfitTheme.accent)
+                        }
+                        .background(UfitTheme.accentDim)
+                    } else {
                         Button(action: {
                             let exercises = workouts.compactMap { dict -> Exercise? in
                                 guard let name = dict["name"] as? String ?? dict["nameEn"] as? String,
                                       let sets = dict["sets"] as? Int else { return nil }
-                                
                                 return Exercise(
                                     name: name,
                                     nameEn: dict["nameEn"] as? String ?? name,
@@ -339,188 +332,130 @@ struct DaySection: View {
                             }
                             onStartWorkout?(exercises)
                         }) {
-                            HStack {
-                                Image(systemName: "play.circle.fill")
-                                Text("شروع تمرین")
-                                    .fontWeight(.bold)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(UfitTheme.accent)
-                            .foregroundColor(UfitTheme.surface)
-                            .cornerRadius(12)
-                        }
-                        .padding(.bottom, 8)
-                    }
-                }
-                .padding(.horizontal)
-                .padding(.top, 16)
-            }
-
-            
-            // Exercises (called "workouts" in the Gemini response)
-            if let workouts = dayData["workouts"] as? [[String: Any]] {
-                VStack(spacing: 0) {
-                    ForEach(0..<workouts.count, id: \.self) { index in
-                        ExerciseRow(exerciseData: workouts[index])
-                        if index < workouts.count - 1 {
-                            Divider().background(Color.gray.opacity(0.2))
-                                .padding(.leading)
+                            Label("شروع تمرین", systemImage: "play.fill")
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 13)
+                                .foregroundColor(.white)
+                                .background(UfitTheme.primaryGradient)
                         }
                     }
                 }
-                .padding(.vertical, 8)
-            } else {
-                // Debug: Show what keys are actually present
-                Text("No workouts found. Keys: \(dayData.keys.joined(separator: ", "))")
-                    .font(.caption)
-                    .foregroundColor(.red)
-                    .padding()
+                .font(.subheadline.weight(.semibold))
+                .cornerRadius(0)
             }
         }
         .background(UfitTheme.surface)
-        .cornerRadius(12)
+        .cornerRadius(UfitTheme.cornerRadiusLarge)
+        .overlay(RoundedRectangle(cornerRadius: UfitTheme.cornerRadiusLarge)
+            .stroke(isCompleted ? UfitTheme.accentBorder : UfitTheme.borderSubtle, lineWidth: 1))
+        .shadow(color: isCompleted ? UfitTheme.accentShadow : UfitTheme.cardShadow, radius: 8, x: 0, y: 4)
         .padding(.horizontal)
+        .clipShape(RoundedRectangle(cornerRadius: UfitTheme.cornerRadiusLarge))
     }
 }
 
+// MARK: - ExerciseRow
 struct ExerciseRow: View {
     let exerciseData: [String: Any]
     @State private var isExpanded = false
-    
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Main row (always visible)
-            Button(action: { withAnimation { isExpanded.toggle() } }) {
-                HStack(spacing: 15) {
-                    // Number Circle
+        VStack(spacing: 0) {
+            Button(action: { withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { isExpanded.toggle() } }) {
+                HStack(spacing: 14) {
+                    // Sets badge
                     ZStack {
                         Circle()
-                            .stroke(UfitTheme.accent, lineWidth: 2)
+                            .fill(UfitTheme.accentDim)
                             .frame(width: 36, height: 36)
-                        
+                            .overlay(Circle().stroke(UfitTheme.accentBorder, lineWidth: 1))
                         Text("\(exerciseData["sets"] as? Int ?? 0)")
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.system(size: 13, weight: .bold))
                             .foregroundColor(UfitTheme.accent)
                     }
-                    
-                    VStack(alignment: .leading, spacing: 4) {
-                        // Persian name if available, otherwise English
-                        Text(exerciseData["name"] as? String ?? exerciseData["nameEn"] as? String ?? "Exercise")
-                            .font(.system(size: 16, weight: .semibold))
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(exerciseData["name"] as? String ?? exerciseData["nameEn"] as? String ?? "حرکت")
+                            .font(.subheadline.weight(.semibold))
                             .foregroundColor(UfitTheme.textPrimary)
-                        
-                        HStack(spacing: 8) {
+                            .lineLimit(1)
+
+                        HStack(spacing: 10) {
                             Text("\(exerciseData["reps"] as? String ?? "0") تکرار")
                                 .font(.caption)
                                 .foregroundColor(UfitTheme.textSecondary)
-                            
                             if let rest = exerciseData["restSeconds"] as? Int {
-                                Text("•")
-                                    .foregroundColor(UfitTheme.textSecondary)
-                                Text("\(rest)s استراحت")
-                                    .font(.caption)
-                                    .foregroundColor(UfitTheme.textSecondary)
+                                HStack(spacing: 3) {
+                                    Image(systemName: "timer")
+                                        .font(.system(size: 9))
+                                    Text("\(rest)s")
+                                }
+                                .font(.caption)
+                                .foregroundColor(UfitTheme.textTertiary)
                             }
                         }
                     }
-                    
+
                     Spacer()
-                    
-                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                        .foregroundColor(UfitTheme.accent)
-                        .font(.caption)
+
+                    Image(systemName: "chevron.down")
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(UfitTheme.textTertiary)
+                        .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                        .animation(.spring(response: 0.3), value: isExpanded)
                 }
-                .padding(.horizontal)
+                .padding(.horizontal, UfitTheme.padding)
                 .padding(.vertical, 12)
+                .contentShape(Rectangle())
             }
             .buttonStyle(PlainButtonStyle())
-            
-            // Expanded details
+
             if isExpanded {
                 VStack(alignment: .leading, spacing: 12) {
-                    Divider()
-                        .background(Color.gray.opacity(0.3))
-                        .padding(.horizontal)
-                    
-                    // Description
-                    if let description = exerciseData["description"] as? String, !description.isEmpty {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("توضیحات")
-                                .font(.caption)
-                                .fontWeight(.semibold)
-                                .foregroundColor(UfitTheme.accent)
-                            Text(description)
-                                .font(.subheadline)
-                                .foregroundColor(UfitTheme.textPrimary)
-                        }
-                        .padding(.horizontal)
+                    Divider().background(UfitTheme.borderSubtle)
+
+                    if let desc = exerciseData["description"] as? String, !desc.isEmpty {
+                        Text(desc)
+                            .font(.caption)
+                            .foregroundColor(UfitTheme.textSecondary)
+                            .padding(.horizontal, UfitTheme.padding)
                     }
-                    
-                    // Video link - Always use YouTube Search for reliability
-                    Link(destination: URL(string: "https://www.youtube.com/results?search_query=\(exerciseData["name"] as? String ?? "")") ?? URL(string: "https://www.youtube.com")!) {
-                        HStack {
-                            Image(systemName: "play.circle.fill")
-                            Text("جستجو ویدیو در یوتیوب")
-                                .font(.subheadline)
-                        }
-                        .foregroundColor(UfitTheme.accent)
+
+                    Link(destination: URL(string: "https://www.youtube.com/results?search_query=\(exerciseData["name"] as? String ?? "")")
+                            ?? URL(string: "https://www.youtube.com")!) {
+                        Label("جستجو ویدیو در یوتیوب", systemImage: "play.circle.fill")
+                            .font(.caption.weight(.medium))
+                            .foregroundColor(UfitTheme.accent)
                     }
-                    .padding(.horizontal)
-                    
-                    // Common Mistakes
+                    .padding(.horizontal, UfitTheme.padding)
+
                     if let mistakes = exerciseData["commonMistakes"] as? [String], !mistakes.isEmpty {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Image(systemName: "exclamationmark.triangle.fill")
-                                    .foregroundColor(.orange)
-                                    .font(.caption)
-                                Text("اشتباهات رایج")
-                                    .font(.caption)
-                                    .fontWeight(.semibold)
-                                    .foregroundColor(.orange)
-                            }
-                            ForEach(mistakes.indices, id: \.self) { index in
-                                HStack(alignment: .top, spacing: 6) {
-                                    Text("•")
-                                        .foregroundColor(UfitTheme.textSecondary)
-                                    Text(mistakes[index])
-                                        .font(.caption)
-                                        .foregroundColor(UfitTheme.textPrimary)
-                                }
-                            }
-                        }
-                        .padding(.horizontal)
+                        infoList(title: "اشتباهات رایج", icon: "exclamationmark.triangle.fill",
+                                 color: UfitTheme.warning, items: mistakes)
                     }
-                    
-                    // Injury Warnings
                     if let warnings = exerciseData["injuryWarnings"] as? [String], !warnings.isEmpty {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Image(systemName: "cross.circle.fill")
-                                    .foregroundColor(.red)
-                                    .font(.caption)
-                                Text("هشدارهای آسیب")
-                                    .font(.caption)
-                                    .fontWeight(.semibold)
-                                    .foregroundColor(.red)
-                            }
-                            ForEach(warnings.indices, id: \.self) { index in
-                                HStack(alignment: .top, spacing: 6) {
-                                    Text("•")
-                                        .foregroundColor(UfitTheme.textSecondary)
-                                    Text(warnings[index])
-                                        .font(.caption)
-                                        .foregroundColor(UfitTheme.textPrimary)
-                                }
-                            }
-                        }
-                        .padding(.horizontal)
+                        infoList(title: "هشدارهای آسیب", icon: "cross.circle.fill",
+                                 color: UfitTheme.error, items: warnings)
                     }
                 }
                 .padding(.bottom, 12)
-                .transition(.opacity)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
+    }
+
+    private func infoList(title: String, icon: String, color: Color, items: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: icon)
+                .font(.caption.weight(.semibold))
+                .foregroundColor(color)
+            ForEach(items.indices, id: \.self) { i in
+                HStack(alignment: .top, spacing: 6) {
+                    Circle().fill(color.opacity(0.5)).frame(width: 5, height: 5).padding(.top, 5)
+                    Text(items[i]).font(.caption).foregroundColor(UfitTheme.textSecondary)
+                }
+            }
+        }
+        .padding(.horizontal, UfitTheme.padding)
     }
 }

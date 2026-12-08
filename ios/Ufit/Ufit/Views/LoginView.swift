@@ -1,238 +1,26 @@
 import SwiftUI
 
-struct LoginView: View {
-    @State private var email = ""
-    @State private var password = ""
-    @State private var isLoading = false
-    @State private var errorMessage: String?
-    @State private var showResetPassword = false
-    @State private var isSignUp = false
-    @State private var name = ""
-    
-    @State private var agreedToPrivacy = false
-    
-    // Animation states
-    @State private var showContent = false
-    
-    var body: some View {
-        ZStack {
-            // Background
-            UfitTheme.background
-                .edgesIgnoringSafeArea(.all)
-            
-            // Decorative Gradients
-            VStack {
-                HStack {
-                    Circle()
-                        .fill(UfitTheme.accent)
-                        .blur(radius: 60)
-                        .frame(width: 200, height: 200)
-                        .opacity(0.15)
-                        .offset(x: -100, y: -100)
-                    Spacer()
-                }
-                Spacer()
-                HStack {
-                    Spacer()
-                    Circle()
-                        .fill(UfitTheme.accent)
-                        .blur(radius: 60)
-                        .frame(width: 200, height: 200)
-                        .opacity(0.15)
-                        .offset(x: 100, y: 100)
-                }
-            }
-            .edgesIgnoringSafeArea(.all)
-            
-            VStack(spacing: 30) {
-                Spacer()
-                
-                // Logo & Title
-                VStack(spacing: 15) {
-                    Image("youfit_icon_original")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 100, height: 100)
-                        .shadow(color: UfitTheme.accent.opacity(0.5), radius: 20, x: 0, y: 0)
-                        .pulsate(scale: 1.05, duration: 2.0)
-                    
-                    Text("UFIT")
-                        .font(.system(size: 40, weight: .heavy, design: .rounded))
-                        .foregroundColor(UfitTheme.accent)
-                        .tracking(4)
-                    
-                    Text("همراه هوشمند تناسب اندام شما")
-                        .font(.headline)
-                        .foregroundColor(UfitTheme.textSecondary)
-                }
-                .opacity(showContent ? 1 : 0)
-                .offset(y: showContent ? 0 : -20)
-                .animation(.easeOut(duration: 0.8).delay(0.2), value: showContent)
-                
-                Spacer()
-                
-                // Form Fields
-                VStack(spacing: 20) {
-                    if isSignUp {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("نام و نام خانوادگی")
-                                .font(.caption)
-                                .foregroundColor(UfitTheme.textSecondary)
-                            
-                            TextField("نام شما", text: $name)
-                                .textFieldStyle(DarkTextFieldStyle())
-                                .colorScheme(.dark)
-                                .textContentType(.name)
-                        }
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                    }
+// MARK: - ViewModel
+@MainActor
+class LoginViewModel: ObservableObject {
+    @Published var email = ""
+    @Published var password = ""
+    @Published var name = ""
+    @Published var isSignUp = false
+    @Published var agreedToPrivacy = false
+    @Published var isLoading = false
+    @Published var errorMessage: String?
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("ایمیل")
-                            .font(.caption)
-                            .foregroundColor(UfitTheme.textSecondary)
-                        
-                        TextField("example@email.com", text: $email)
-                            .textFieldStyle(DarkTextFieldStyle())
-                            .keyboardType(.emailAddress)
-                            .autocapitalization(.none)
-                            .colorScheme(.dark)
-                            .textContentType(.emailAddress)
-                    }
-                    
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text("رمز عبور")
-                                .font(.caption)
-                                .foregroundColor(UfitTheme.textSecondary)
-                            Spacer()
-                            Button(action: { showResetPassword = true }) {
-                                Text("فراموشی رمز؟")
-                                    .font(.caption)
-                                    .foregroundColor(UfitTheme.accent)
-                            }
-                        }
-                        
-                        SecureField("••••••••", text: $password)
-                            .textFieldStyle(DarkTextFieldStyle())
-                            .colorScheme(.dark)
-                            .textContentType(.password)
-                    }
-                    
-                    // Privacy Policy Checkbox
-                    Toggle(isOn: $agreedToPrivacy) {
-                        HStack(spacing: 4) {
-                            Text("من با")
-                                .font(.caption)
-                                .foregroundColor(UfitTheme.textSecondary)
-                            
-                            Link("قوانین و حریم خصوصی", destination: URL(string: "https://youfit-app.com/privacy-policy")!)
-                                .font(.caption)
-                                .foregroundColor(UfitTheme.accent)
-                            
-                            Text("موافقم")
-                                .font(.caption)
-                                .foregroundColor(UfitTheme.textSecondary)
-                        }
-                    }
-                    .toggleStyle(CheckboxToggleStyle())
-                }
-                .padding(.horizontal)
-                .opacity(showContent ? 1 : 0)
-                .offset(y: showContent ? 0 : 20)
-                .animation(.easeOut(duration: 0.8).delay(0.4), value: showContent)
-                
-                // Error Message
-                if let error = errorMessage {
-                    HStack {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                        Text(error)
-                            .font(.caption)
-                    }
-                    .foregroundColor(UfitTheme.error)
-                    .padding()
-                    .background(UfitTheme.error.opacity(0.1))
-                    .cornerRadius(8)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .animation(.spring(), value: errorMessage)
-                }
-                
-                // Action Buttons
-                VStack(spacing: 16) {
-                    Button(action: handleAction) {
-                        HStack {
-                            if isLoading {
-                                ProgressView()
-                                    .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                                    .padding(.trailing, 8)
-                            }
-                            Text(isSignUp ? "ثبت نام" : "ورود به حساب")
-                        }
-                    }
-                    .buttonStyle(PrimaryButtonStyle(isDisabled: isLoading || email.isEmpty || password.isEmpty || (isSignUp && name.isEmpty) || !agreedToPrivacy))
-                    .disabled(isLoading || email.isEmpty || password.isEmpty || (isSignUp && name.isEmpty) || !agreedToPrivacy)
-                    .hapticFeedback(style: .medium)
-                    
-                    // Google Sign-In Button
-                    Button(action: handleGoogleSignIn) {
-                        HStack(spacing: 12) {
-                            if isLoading {
-                                ProgressView()
-                                    .progressViewStyle(CircularProgressViewStyle(tint: .black))
-                            } else {
-                                Image(systemName: "g.circle.fill")
-                                    .foregroundColor(.red)
-                                Text("ورود با گوگل")
-                                    .fontWeight(.semibold)
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.white)
-                        .foregroundColor(.black)
-                        .cornerRadius(12)
-                        .shadow(color: .black.opacity(0.1), radius: 5, x: 0, y: 2)
-                    }
-                    .disabled(isLoading || !agreedToPrivacy)
-                    .hapticFeedback(style: .medium)
-                    
-                    Button(action: {
-                        withAnimation {
-                            isSignUp.toggle()
-                        }
-                    }) {
-                        Text(isSignUp ? "حساب کاربری دارید؟ وارد شوید" : "ساخت حساب جدید")
-                    }
-                    .buttonStyle(SecondaryButtonStyle())
-                    .hapticFeedback(style: .light)
-                }
-                .padding(.horizontal)
-                .opacity(showContent ? 1 : 0)
-                .offset(y: showContent ? 0 : 20)
-                .animation(.easeOut(duration: 0.8).delay(0.6), value: showContent)
-                
-                Spacer()
-                
-                Text("نسخه ۱.۰.۰")
-                    .font(.caption2)
-                    .foregroundColor(UfitTheme.textSecondary)
-                    .opacity(0.5)
-            }
-            .padding()
-        }
-        .edgesIgnoringSafeArea(.all)
-        .environment(\.layoutDirection, .rightToLeft)
-        .onAppear {
-            showContent = true
-        }
+    var canSubmit: Bool {
+        !email.isEmpty && !password.isEmpty &&
+        (!isSignUp || !name.isEmpty) &&
+        agreedToPrivacy && !isLoading
     }
-    
-    func handleAction() {
-        HapticManager.shared.impact(style: .medium)
-        isLoading = true
-        errorMessage = nil
-        
+
+    func submit() {
         Task {
+            isLoading = true
+            errorMessage = nil
             do {
                 if isSignUp {
                     try await AuthenticationService.shared.signUp(email: email, password: password, name: name)
@@ -240,50 +28,301 @@ struct LoginView: View {
                     try await AuthenticationService.shared.signIn(email: email, password: password)
                 }
                 HapticManager.shared.notification(type: .success)
-                isLoading = false
             } catch {
                 HapticManager.shared.notification(type: .error)
-                isLoading = false
-                errorMessage = "خطا: \(error.localizedDescription)"
+                errorMessage = error.localizedDescription
             }
+            isLoading = false
         }
     }
-    
-    func handleGoogleSignIn() {
-        if !agreedToPrivacy {
+
+    func signInWithGoogle() {
+        guard agreedToPrivacy else {
             errorMessage = "لطفاً با قوانین موافقت کنید"
             return
         }
-        
-        HapticManager.shared.impact(style: .medium)
-        isLoading = true
-        errorMessage = nil
-        
         Task {
+            isLoading = true
+            errorMessage = nil
             do {
                 try await AuthenticationService.shared.signInWithGoogle()
                 HapticManager.shared.notification(type: .success)
-                isLoading = false
             } catch {
                 HapticManager.shared.notification(type: .error)
-                isLoading = false
-                errorMessage = "خطا در ورود با گوگل: \(error.localizedDescription)"
+                errorMessage = error.localizedDescription
             }
+            isLoading = false
         }
     }
 }
 
-struct CheckboxToggleStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Button(action: {
-            configuration.isOn.toggle()
-        }) {
-            HStack {
-                Image(systemName: configuration.isOn ? "checkmark.square.fill" : "square")
-                    .foregroundColor(configuration.isOn ? UfitTheme.accent : UfitTheme.textSecondary)
-                configuration.label
+// MARK: - View
+struct LoginView: View {
+    @StateObject private var vm = LoginViewModel()
+    @State private var showContent = false
+
+    var body: some View {
+        ZStack {
+            UfitTheme.background.ignoresSafeArea()
+
+            // Subtle green ambient glow
+            VStack {
+                Circle()
+                    .fill(UfitTheme.accent)
+                    .blur(radius: 80)
+                    .frame(width: 300, height: 300)
+                    .opacity(0.07)
+                    .offset(x: -60, y: -120)
+                Spacer()
+            }
+            .ignoresSafeArea()
+
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 32) {
+                    Spacer().frame(height: 20)
+
+                    // Hero
+                    heroSection
+
+                    // Form card
+                    formCard
+
+                    // Error
+                    if let error = vm.errorMessage {
+                        errorBanner(error)
+                    }
+
+                    // Action buttons
+                    actionButtons
+
+                    Text("نسخه ۱.۰.۰")
+                        .font(.caption2)
+                        .foregroundColor(UfitTheme.textTertiary)
+
+                    Spacer().frame(height: 20)
+                }
+                .padding(.horizontal, UfitTheme.padding)
             }
         }
+        .environment(\.layoutDirection, .rightToLeft)
+        .onAppear { withAnimation(.easeOut(duration: 0.6)) { showContent = true } }
+    }
+
+    // MARK: - Sections
+
+    private var heroSection: some View {
+        VStack(spacing: 14) {
+            ZStack {
+                Circle()
+                    .fill(UfitTheme.accentDim)
+                    .frame(width: 110, height: 110)
+                    .overlay(Circle().stroke(UfitTheme.accentBorder, lineWidth: 1.5))
+
+                Image("youfit_icon_original")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 70, height: 70)
+                    .clipShape(Circle())
+            }
+            .shadow(color: UfitTheme.accentShadow, radius: 20)
+            .pulsate(scale: 1.04, duration: 2.2)
+
+            Text("UFIT")
+                .font(.system(size: 38, weight: .heavy, design: .rounded))
+                .foregroundColor(UfitTheme.accent)
+                .tracking(5)
+
+            Text("همراه هوشمند تناسب اندام شما")
+                .font(.subheadline)
+                .foregroundColor(UfitTheme.textSecondary)
+        }
+        .opacity(showContent ? 1 : 0)
+        .offset(y: showContent ? 0 : -16)
+        .animation(.easeOut(duration: 0.7).delay(0.1), value: showContent)
+    }
+
+    private var formCard: some View {
+        VStack(spacing: 18) {
+            if vm.isSignUp {
+                LabeledField(label: "نام و نام خانوادگی", icon: "person") {
+                    TextField("نام شما", text: $vm.name)
+                        .textContentType(.name)
+                        .colorScheme(.dark)
+                }
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
+
+            LabeledField(label: "ایمیل", icon: "envelope") {
+                TextField("example@email.com", text: $vm.email)
+                    .keyboardType(.emailAddress)
+                    .autocapitalization(.none)
+                    .textContentType(.emailAddress)
+                    .colorScheme(.dark)
+            }
+
+            LabeledField(label: "رمز عبور", icon: "lock", trailing: {
+                Button("فراموشی رمز؟") {}
+                    .font(.caption)
+                    .foregroundColor(UfitTheme.accent)
+            }) {
+                SecureField("••••••••", text: $vm.password)
+                    .textContentType(.password)
+                    .colorScheme(.dark)
+            }
+
+            // Privacy toggle
+            privacyToggle
+        }
+        .padding(UfitTheme.paddingLarge)
+        .background(UfitTheme.surface)
+        .cornerRadius(UfitTheme.cornerRadiusLarge)
+        .overlay(RoundedRectangle(cornerRadius: UfitTheme.cornerRadiusLarge)
+            .stroke(UfitTheme.borderSubtle, lineWidth: 1))
+        .shadow(color: UfitTheme.cardShadow, radius: 12, x: 0, y: 6)
+        .opacity(showContent ? 1 : 0)
+        .offset(y: showContent ? 0 : 20)
+        .animation(.easeOut(duration: 0.7).delay(0.25), value: showContent)
+    }
+
+    private var privacyToggle: some View {
+        Button(action: { vm.agreedToPrivacy.toggle() }) {
+            HStack(spacing: 10) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 5)
+                        .stroke(vm.agreedToPrivacy ? UfitTheme.accent : UfitTheme.borderMedium, lineWidth: 1.5)
+                        .frame(width: 20, height: 20)
+                    if vm.agreedToPrivacy {
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(UfitTheme.accent)
+                            .frame(width: 12, height: 12)
+                            .transition(.scale)
+                    }
+                }
+                .animation(.spring(response: 0.2), value: vm.agreedToPrivacy)
+
+                HStack(spacing: 4) {
+                    Text("موافقت با")
+                        .font(.caption)
+                        .foregroundColor(UfitTheme.textSecondary)
+                    Link("قوانین و حریم خصوصی",
+                         destination: URL(string: "https://youfit-app.com/privacy-policy")!)
+                        .font(.caption)
+                        .foregroundColor(UfitTheme.accent)
+                }
+            }
+        }
+        .buttonStyle(PlainButtonStyle())
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private func errorBanner(_ message: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.caption)
+            Text(message)
+                .font(.caption)
+                .multilineTextAlignment(.leading)
+        }
+        .foregroundColor(UfitTheme.error)
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(UfitTheme.error.opacity(0.1))
+        .cornerRadius(UfitTheme.cornerRadiusSmall)
+        .overlay(RoundedRectangle(cornerRadius: UfitTheme.cornerRadiusSmall)
+            .stroke(UfitTheme.error.opacity(0.3), lineWidth: 1))
+        .transition(.move(edge: .top).combined(with: .opacity))
+        .animation(.spring(), value: vm.errorMessage)
+    }
+
+    private var actionButtons: some View {
+        VStack(spacing: 12) {
+            Button(action: vm.submit) {
+                HStack(spacing: 8) {
+                    if vm.isLoading {
+                        ProgressView()
+                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                            .scaleEffect(0.9)
+                    }
+                    Text(vm.isSignUp ? "ثبت نام" : "ورود به حساب")
+                }
+            }
+            .buttonStyle(PrimaryButtonStyle(isDisabled: !vm.canSubmit))
+            .disabled(!vm.canSubmit)
+
+            Button(action: vm.signInWithGoogle) {
+                HStack(spacing: 10) {
+                    Image(systemName: "g.circle.fill")
+                        .foregroundColor(.red)
+                        .font(.title3)
+                    Text("ورود با گوگل")
+                        .fontWeight(.semibold)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 15)
+                .background(Color.white)
+                .foregroundColor(Color(hex: "111111"))
+                .cornerRadius(UfitTheme.cornerRadius)
+                .shadow(color: .black.opacity(0.15), radius: 6, x: 0, y: 3)
+            }
+            .disabled(vm.isLoading || !vm.agreedToPrivacy)
+            .opacity((vm.isLoading || !vm.agreedToPrivacy) ? 0.5 : 1)
+
+            Button(action: {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                    vm.isSignUp.toggle()
+                }
+            }) {
+                Text(vm.isSignUp ? "حساب کاربری دارید؟ وارد شوید" : "ساخت حساب جدید")
+                    .foregroundColor(UfitTheme.textSecondary)
+                    .font(.subheadline)
+            }
+            .padding(.top, 4)
+        }
+        .opacity(showContent ? 1 : 0)
+        .animation(.easeOut(duration: 0.7).delay(0.4), value: showContent)
+    }
+}
+
+// MARK: - Labeled Input Field
+
+struct LabeledField<Content: View, Trailing: View>: View {
+    let label: String
+    let icon: String
+    var trailing: (() -> Trailing)?
+    let content: () -> Content
+
+    init(label: String,
+         icon: String,
+         trailing: (() -> Trailing)? = nil,
+         @ViewBuilder content: @escaping () -> Content) {
+        self.label = label
+        self.icon = icon
+        self.trailing = trailing
+        self.content = content
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Label(label, systemImage: icon)
+                    .font(.caption.weight(.medium))
+                    .foregroundColor(UfitTheme.textSecondary)
+                Spacer()
+                trailing?()
+            }
+            content()
+                .textFieldStyle(DarkTextFieldStyle())
+        }
+    }
+}
+
+// Convenience init when no trailing view is needed
+extension LabeledField where Trailing == EmptyView {
+    init(label: String,
+         icon: String,
+         @ViewBuilder content: @escaping () -> Content) {
+        self.init(label: label, icon: icon, trailing: nil, content: content)
     }
 }
 
